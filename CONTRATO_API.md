@@ -1,6 +1,38 @@
 # Contrato de API — Biblioteca Inteligente (PWA ↔ Backend Externo)
 
-Este documento especifica el contrato HTTP entre la PWA frontend (`src/services/apiClient.ts`) y el backend externo (Node + Neon PostgreSQL + Qwen + procesador audiovisual durable) bajo el dominio definitivo **`https://biblioteca.quantumhive.com.ar`**.
+Este documento especifica el contrato HTTP entre la PWA (`src/services/apiClient.ts`) y su backend. La implementación Neon vigente está en `backend/`; el dominio previsto es **`https://biblioteca.quantumhive.com.ar`**.
+
+## Implementación Neon vigente (2026-12-02)
+
+- Alta, ingreso y cierre usan directamente el SDK de Neon Auth con
+  `VITE_NEON_AUTH_URL`. Los antiguos `/api/auth/register` y `/api/auth/login`
+  corresponden a la referencia SQLite, no a la función Neon. Cada llamada de
+  la biblioteca envía un JWT en memoria y el servidor verifica firma, emisor
+  y vencimiento. `/api/auth/me` sin token responde `401`.
+- La API Neon implementa ingestas, recursos, colecciones, categorías,
+  conversaciones e historial; la búsqueda es textual PostgreSQL. Las
+  acciones propuestas, su reversión y el aprendizaje de preferencias siguen
+  pendientes. La eliminación de cuenta responde `501` sin borrar datos.
+- `POST /share-target` conserva `url`, `text`, `title` y redirige a `/recibir`;
+  la página autenticada realiza la ingesta. No depende de recibir una cookie
+  de sesión de Neon en el POST del sistema operativo.
+- `POST /api/archivos/subida` recibe `{tipo:'video/mp4',tamano:number}` y
+  devuelve `{clave,url,metodo,cabeceras,vence_en_segundos}`. La clave y las
+  firmas quedan limitadas al propietario autenticado.
+- `GET /api/archivos/lectura?clave=...` devuelve `{url}` firmada por cinco
+  minutos. Una clave ajena responde `404`.
+- `POST /api/ingestas/:id/video` recibe `{clave}` de un MP4 ya cargado,
+  verifica pertenencia, tamaño y cabecera, reserva un arrendamiento y cupo
+  durable, solicita análisis real y persiste su clasificación. La ingesta
+  compartida por URL permanece pendiente hasta disponer del archivo y modelo.
+- `POST /api/tiempo-real/ingestas` entrega `{url,consulta}` sellada para el
+  usuario autenticado. La PWA la usa para progreso con sondeo de respaldo.
+- `GET /api/ia/modelos` devuelve `{modelos}` sin credenciales. El catálogo
+  disponible no implica inferencias habilitadas; las llamadas sin modelo o
+  saldo fallan explícitamente y no generan respuestas de demostración.
+
+Las tablas siguientes conservan el contrato de interfaz y las funciones
+previstas; deben interpretarse con estas diferencias de implementación.
 
 > **Regla de despliegue, aislamiento y configuración**
 > - **Publicación en raíz**: La PWA se publica en la raíz `/` de `https://biblioteca.quantumhive.com.ar`, manteniendo las rutas SPA `/recibir`, `/asistente`, `/perfil`, `/instalar`, `/bienvenida`, `/recursos/:id` y el receptor `POST /share-target`.

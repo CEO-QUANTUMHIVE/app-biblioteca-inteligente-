@@ -40,6 +40,8 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
           : await apiClient.login(email, password);
       onAuthenticated(authed);
     } catch (err) {
+      if (err instanceof Error && 'code' in err &&
+          (err.code === 'CUENTA_CREADA_SIN_SESION' || String(err.code).includes('USER_ALREADY_EXISTS'))) setMode('login');
       setError(err instanceof Error ? err.message : 'No pudimos completar el acceso.');
     } finally {
       setLoading(false);
@@ -191,7 +193,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                   id="onb-password"
                   type="password"
                   required
-                  minLength={6}
+                  minLength={mode === 'register' ? 8 : 1}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Mínimo 6 caracteres"

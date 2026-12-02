@@ -27,6 +27,39 @@ export const PWAInstallProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [isAndroid, setIsAndroid] = useState(false);
 
   useEffect(() => {
+    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+    let ultimaComprobacion = 0;
+    let comprobando = false;
+    let desmontado = false;
+    const comprobarActualizacion = async () => {
+      if (desmontado || comprobando || document.visibilityState !== 'visible' ||
+          !navigator.onLine || Date.now() - ultimaComprobacion < 60_000) return;
+      comprobando = true;
+      ultimaComprobacion = Date.now();
+      try {
+        const registro = await navigator.serviceWorker.getRegistration();
+        if (!desmontado && registro) await registro.update();
+      } catch {
+        // Sin conexión o despliegue transitorio: la versión instalada sigue disponible.
+      } finally {
+        comprobando = false;
+      }
+    };
+    const comprobar = () => { void comprobarActualizacion(); };
+    document.addEventListener('visibilitychange', comprobar);
+    window.addEventListener('focus', comprobar);
+    window.addEventListener('online', comprobar);
+    const intervalo = window.setInterval(comprobar, 60 * 60_000);
+    return () => {
+      desmontado = true;
+      window.clearInterval(intervalo);
+      document.removeEventListener('visibilitychange', comprobar);
+      window.removeEventListener('focus', comprobar);
+      window.removeEventListener('online', comprobar);
+    };
+  }, []);
+
+  useEffect(() => {
     const checkStandalone = () =>
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;

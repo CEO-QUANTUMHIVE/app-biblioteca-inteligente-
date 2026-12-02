@@ -1,0 +1,57 @@
+import { defineConfig } from "@neon/config/v1";
+
+const proveedor = process.env.IA_PROVEEDOR_REMOTO || process.env.IA_PROVEEDOR || "neon";
+
+export default defineConfig({
+  // Declare your Neon services here
+  preview: {
+    realtime: true,
+  },
+  auth: true,
+  aiGateway: true,
+  functions: {
+    hello: { name: "Hello World", source: "./hello.ts" },
+    biblioteca: {
+      name: "API Biblioteca Inteligente",
+      source: "./backend/api.ts",
+      env: {
+        URL_APLICACION: "https://biblioteca.quantumhive.com.ar",
+        ORIGENES_PERMITIDOS: "https://biblioteca.quantumhive.com.ar,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173",
+        BIBLIOTECA_BUCKET: "uploads",
+        NEON_REALTIME_URL: { value: process.env.NEON_REALTIME_URL, required: true },
+        NEON_REALTIME_SECRET: { value: process.env.NEON_REALTIME_SECRET, required: true },
+        IA_PROVEEDOR: { value: proveedor, required: true },
+        IA_MODELO_CHAT: { value: process.env.IA_MODELO_CHAT_REMOTO || process.env.IA_MODELO_CHAT, required: false, onUndefined: "skip" },
+        IA_MODELO_VIDEO: { value: process.env.IA_MODELO_VIDEO, required: false, onUndefined: "skip" },
+        // Localhost de esta PC no es alcanzable desde Neon. Nunca copiarlo aquí.
+        FREELLMAPI_BASE_URL: { value: process.env.FREELLMAPI_URL_REMOTA, required: proveedor === "freellmapi" },
+        FREELLMAPI_API_KEY: { value: process.env.FREELLMAPI_API_KEY, required: proveedor === "freellmapi" },
+        OPENROUTER_API_KEY: { value: process.env.OPENROUTER_API_KEY, required: false, onUndefined: "skip" },
+        ALIBABA_API_KEY: proveedor === "alibaba"
+          ? { value: process.env.ALIBABA_API_KEY, required: true }
+          : { value: process.env.ALIBABA_API_KEY, required: false, onUndefined: "skip" },
+        ALIBABA_BASE_URL: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+        ALIBABA_SOLO_CUOTA_GRATUITA_CONFIRMADO: { value: process.env.ALIBABA_SOLO_CUOTA_GRATUITA_CONFIRMADO || "false", required: true },
+        ALIBABA_MODELOS_CUOTA_GRATUITA: { value: process.env.ALIBABA_MODELOS_CUOTA_GRATUITA, required: false, onUndefined: "skip" },
+      },
+    },
+  },
+  buckets: {
+    // "private" is the default; use "public_read" for anonymous reads
+    uploads: { access: "private" },
+  },
+  // Branch policy: per-branch tuning
+  branch: (branch) => {
+    if (branch.isDefault) {
+      // Default branch: no overrides, uses project defaults
+      return {};
+    }
+    if (!branch.exists) {
+      // New non-default branches: auto-expire
+      // Run `neon checkout <name>` to create a new branch with these settings
+      return { ttl: "7d" };
+    }
+    // Existing branch: no changes
+    return {};
+  },
+});

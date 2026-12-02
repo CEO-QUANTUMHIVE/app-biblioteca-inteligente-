@@ -12,6 +12,8 @@ import type {
   UserProfile,
 } from '../shared/types';
 import { demoStore } from './demoStore';
+import { autenticacionNeonConfigurada, crearErrorAutenticacion, obtenerAutenticacionNeon, obtenerTokenNeon } from './neonAuth';
+import { cerrarTiempoReal, suscribirIngestas, type ConsultaIngestas } from './tiempoReal';
 
 const rawApiBase =
   ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE_URL) ||
@@ -31,6 +33,7 @@ export function buildApiUrl(path: string): string {
 }
 
 export function setAuthToken(token: string | null): void {
+  if (!token) cerrarTiempoReal();
   inMemoryToken = token;
 }
 
@@ -47,6 +50,7 @@ export function isDemoSessionActive(): boolean {
 }
 
 async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (autenticacionNeonConfigurada) inMemoryToken = await obtenerTokenNeon();
   const headers = new Headers(init.headers);
   if (init.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -97,6 +101,19 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const apiClient = {
   async register(email: string, password: string, nombre: string): Promise<UserProfile> {
     activeDemoMode = false;
+    if (autenticacionNeonConfigurada) {
+      const resultado = await obtenerAutenticacionNeon().signUp.email({ email, password, name: nombre });
+      if (resultado.error) throw crearErrorAutenticacion(resultado.error);
+      try {
+        const sesion = await apiFetch<{ user: UserProfile }>('/api/auth/me');
+        return sesion.user;
+      } catch (error) {
+        if (error instanceof Error && 'status' in error && error.status === 401) {
+          throw Object.assign(new Error('Tu cuenta se creó. Iniciá sesión con el mismo correo y contraseña para continuar.'), { code: 'CUENTA_CREADA_SIN_SESION' });
+        }
+        throw error;
+      }
+    }
     const data = await apiFetch<{ user: UserProfile; token?: string }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({ email, password, nombre }),
@@ -107,6 +124,12 @@ export const apiClient = {
 
   async login(email: string, password: string): Promise<UserProfile> {
     activeDemoMode = false;
+    if (autenticacionNeonConfigurada) {
+      const resultado = await obtenerAutenticacionNeon().signIn.email({ email, password });
+      if (resultado.error) throw crearErrorAutenticacion(resultado.error);
+      const sesion = await apiFetch<{ user: UserProfile }>('/api/auth/me');
+      return sesion.user;
+    }
     const data = await apiFetch<{ user: UserProfile; token?: string }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
@@ -127,7 +150,12 @@ export const apiClient = {
       setAuthToken(null);
       return;
     }
-    await apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    if (autenticacionNeonConfigurada) {
+      const resultado = await obtenerAutenticacionNeon().signOut();
+      if (resultado.error) throw new Error('No se pudo cerrar la sesión. Volvé a intentarlo.');
+    } else {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+    }
     setAuthToken(null);
   },
 
@@ -207,6 +235,41 @@ export const apiClient = {
       const ing = demoStore.getIngesta(id);
       onUpdate(ing);
       return () => {};
+    }
+
+    if (autenticacionNeonConfigurada) {
+      let cerrado = false;
+      let consultando = false;
+      let intervalo: ReturnType<typeof setInterval> | undefined;
+      let detenerTiempoReal: (() => void) | undefined;
+      let revision = '';
+      const limpiar = () => {
+        cerrado = true;
+        clearInterval(intervalo);
+        detenerTiempoReal?.();
+      };
+      const consultar = async () => {
+        if (cerrado || consultando) return;
+        consultando = true;
+        try {
+          const ingesta = await apiClient.getIngesta(id);
+          if (cerrado) return;
+          onUpdate(ingesta);
+          if (['guardado', 'fallido', 'duplicado'].includes(ingesta.estado)) limpiar();
+        } catch { if (!cerrado) onError?.(); }
+        finally { consultando = false; }
+      };
+      detenerTiempoReal = suscribirIngestas(
+        () => apiFetch<ConsultaIngestas>('/api/tiempo-real/ingestas', { method: 'POST' }),
+        (filas) => {
+          const fila = filas.find((entrada) => entrada.id === id);
+          const siguiente = fila ? `${fila.estado}:${fila.progreso}:${fila.updated_at}` : '';
+          if (siguiente && siguiente !== revision) { revision = siguiente; void consultar(); }
+        },
+        () => { if (!cerrado && !intervalo) intervalo = setInterval(() => void consultar(), 3000); },
+      );
+      void consultar();
+      return limpiar;
     }
 
     let closed = false;
@@ -459,6 +522,7 @@ export const apiClient = {
       Accept: 'text/event-stream, application/json',
       'X-Requested-With': 'BibliotecaInteligente',
     });
+    if (autenticacionNeonConfigurada) inMemoryToken = await obtenerTokenNeon();
     if (inMemoryToken) {
       headers.set('Authorization', `Bearer ${inMemoryToken}`);
     }

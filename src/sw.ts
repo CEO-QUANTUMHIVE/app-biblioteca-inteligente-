@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import { clientsClaim } from 'workbox-core';
-import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
+import { cleanupOutdatedCaches, matchPrecache, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { CacheFirst, NetworkOnly } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
@@ -45,7 +45,8 @@ registerRoute(
       try {
         return await fetch(request);
       } catch {
-        const cached = await caches.match('/index.html');
+        // Workbox guarda index.html con una clave que incluye su revisión.
+        const cached = await matchPrecache('/index.html');
         return cached || Response.error();
       }
     },
