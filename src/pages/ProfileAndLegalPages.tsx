@@ -1,0 +1,436 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Archive,
+  CheckCircle2,
+  Download,
+  LogOut,
+  RotateCcw,
+  Share2,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
+import { apiClient } from '../services/apiClient';
+import { usePWAInstall } from '../hooks/usePWAInstall';
+import type { Recurso, UserProfile } from '../shared/types';
+
+interface ProfilePageProps {
+  user: UserProfile;
+  onNavigate: (path: string) => void;
+  onLoggedOut: () => void;
+  onSwitchAccount: () => void;
+}
+
+export const ProfilePage: React.FC<ProfilePageProps> = ({
+  user,
+  onNavigate,
+  onLoggedOut,
+  onSwitchAccount,
+}) => {
+  const { isInstalled, isInstallable, install } = usePWAInstall();
+  const [archived, setArchived] = useState<Recurso[]>([]);
+  const [shareText, setShareText] = useState('');
+  const [shareTitle, setShareTitle] = useState('');
+  const [sendingShare, setSendingShare] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
+
+  useEffect(() => {
+    apiClient
+      .listRecursos({ archivados: true })
+      .then((data) => setArchived(data.recursos.filter((r) => r.archivado)))
+      .catch(() => {});
+  }, []);
+
+  const handleSimulateShare = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setShareError(null);
+    setSendingShare(true);
+    try {
+      const ingesta = await apiClient.createIngesta({
+        url: shareText,
+        title: shareTitle || undefined,
+        text: shareText,
+        origen: 'share_target',
+      });
+      onNavigate(`/recibir?ingestaId=${encodeURIComponent(ingesta.id)}`);
+    } catch (err) {
+      setShareError(err instanceof Error ? err.message : 'No pudimos recibir ese enlace.');
+    } finally {
+      setSendingShare(false);
+    }
+  };
+
+  const handleUnarchive = async (id: string) => {
+    await apiClient.updateRecurso(id, { archivado: false });
+    setArchived((prev) => prev.filter((r) => r.id !== id));
+  };
+
+  const handleResetDemo = async () => {
+    setResetBusy(true);
+    try {
+      await apiClient.resetDemo();
+      setResetDone(true);
+      window.setTimeout(() => setResetDone(false), 3000);
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await apiClient.logout();
+    onLoggedOut();
+  };
+
+  return (
+    <div className="max-w-3xl space-y-6">
+      <div>
+        <h1 className="font-display text-3xl font-bold text-[#1A1B1E] sm:text-4xl">Perfil</h1>
+        <p className="mt-1 text-sm text-[#52565E]">
+          Tu espacio privado, instalación PWA y verificación del menú Compartir.
+        </p>
+      </div>
+
+      {/* Account & Isolation Card */}
+      <section className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#1D4ED8]">
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              {user.es_demo ? 'Modo demostración aislado' : 'Biblioteca personal privada'}
+            </div>
+            <h2 className="mt-1.5 font-display text-xl font-bold text-[#1A1B1E]">
+              {user.nombre}
+            </h2>
+            <p className="text-sm text-[#52565E]">
+              {user.email} · {user.workspace_nombre}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {user.es_demo && (
+              <button
+                type="button"
+                onClick={onSwitchAccount}
+                className="min-h-[44px] rounded-xl bg-[#1D4ED8] px-4 text-xs font-semibold text-white hover:bg-[#1E40AF]"
+              >
+                Crear mi cuenta real
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1A1B1E]/15 bg-white px-4 text-xs font-semibold text-[#1A1B1E] hover:bg-[#F2EFE9]"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              Cerrar sesión
+            </button>
+          </div>
+        </div>
+
+        {user.es_demo && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FAF8F4] p-4">
+            <p className="text-xs leading-relaxed text-[#52565E]">
+              Estás explorando datos de ejemplo separados de producción. Podés restablecerlos cuando quieras.
+            </p>
+            <button
+              type="button"
+              onClick={handleResetDemo}
+              disabled={resetBusy}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-xs font-semibold text-[#1A1B1E]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              {resetDone ? 'Ejemplos restaurados' : resetBusy ? 'Restaurando...' : 'Restaurar ejemplos'}
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* PWA Install Status */}
+      <section className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6">
+        <h2 className="font-display text-lg font-semibold text-[#1A1B1E]">
+          Instalación y menú Compartir
+        </h2>
+        {isInstalled ? (
+          <div className="mt-3 flex items-center gap-2 text-sm font-medium text-[#166534]">
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            Aplicación instalada en modo independiente. Ya figura en el menú Compartir.
+          </div>
+        ) : (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
+            <p className="text-sm text-[#52565E]">
+              Instalá Biblioteca Inteligente en Android para recibir reels directo desde Instagram o TikTok.
+            </p>
+            {isInstallable ? (
+              <button
+                type="button"
+                onClick={install}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 text-xs font-semibold text-white"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Instalar ahora
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onNavigate('/instalar')}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#1A1B1E]/15 bg-white px-4 text-xs font-semibold text-[#1A1B1E]"
+              >
+                Ver guía de instalación
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Share Target Verification Tool (Useful in desktop/testing without Android OS sheet) */}
+      <section id="probar-compartir" className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#1D4ED8]">
+          <Share2 className="h-4 w-4" aria-hidden="true" />
+          Prueba de recepción (Web Share Target)
+        </div>
+        <h2 className="mt-1 font-display text-lg font-semibold text-[#1A1B1E]">
+          Simular envío desde Compartir
+        </h2>
+        <p className="mt-1 text-xs leading-relaxed text-[#52565E]">
+          Podés pegar exactamente el texto que envía Instagram (incluyendo parámetros de seguimiento) para comprobar la normalización, el análisis asíncrono y la detección de duplicados.
+        </p>
+
+        <form onSubmit={handleSimulateShare} className="mt-4 space-y-3">
+          <div>
+            <label htmlFor="share-sim-title" className="block text-xs font-semibold text-[#1A1B1E]">
+              Título opcional (campo title)
+            </label>
+            <input
+              id="share-sim-title"
+              type="text"
+              value={shareTitle}
+              onChange={(e) => setShareTitle(e.target.value)}
+              placeholder="Ej. Reel de productividad"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-[#FAF8F4] px-3.5 text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="share-sim-text" className="block text-xs font-semibold text-[#1A1B1E]">
+              Texto o enlace compartido (campo text/url)
+            </label>
+            <textarea
+              id="share-sim-text"
+              rows={2}
+              required
+              value={shareText}
+              onChange={(e) => setShareText(e.target.value)}
+              placeholder="Ej. Mirá este video sobre agentes https://www.youtube.com/shorts/ProdSistema04?si=abc"
+              className="mt-1 w-full rounded-xl border border-[#1A1B1E]/15 bg-[#FAF8F4] p-3 text-sm"
+            />
+          </div>
+
+          {shareError && (
+            <p role="alert" className="rounded-xl bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]">
+              {shareError}
+            </p>
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={sendingShare}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#1D4ED8] px-5 text-xs font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-60"
+            >
+              {sendingShare ? 'Enviando...' : 'Enviar a recepción'}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setShareText(
+                  'Mirá este reel sobre automatización con IA https://www.instagram.com/reel/DemoPrueba99/?igsh=xyz123'
+                )
+              }
+              className="min-h-[44px] rounded-xl border border-[#1A1B1E]/15 px-3.5 text-xs font-medium text-[#52565E] hover:text-[#1A1B1E]"
+            >
+              Usar ejemplo con texto + Instagram
+            </button>
+          </div>
+        </form>
+      </section>
+
+      {/* Archived items recovery */}
+      {archived.length > 0 && (
+        <section className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#1A1B1E]">
+            <Archive className="h-4 w-4 text-[#52565E]" aria-hidden="true" />
+            Archivados ({archived.length})
+          </div>
+          <ul className="mt-3 divide-y divide-[#1A1B1E]/8">
+            {archived.map((item) => (
+              <li key={item.id} className="flex items-center justify-between gap-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-[#1A1B1E]">{item.titulo}</p>
+                  <p className="text-xs text-[#52565E]">{item.tema}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleUnarchive(item.id)}
+                  className="min-h-[40px] shrink-0 rounded-xl border border-[#1A1B1E]/15 px-3 text-xs font-semibold text-[#1D4ED8]"
+                >
+                  Restaurar
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Privacy, Terms & Account Deletion Links */}
+      <section className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6">
+        <h2 className="font-display text-lg font-semibold text-[#1A1B1E]">
+          Privacidad y datos
+        </h2>
+        <div className="mt-3 flex flex-col divide-y divide-[#1A1B1E]/8 text-sm">
+          <button
+            type="button"
+            onClick={() => onNavigate('/privacidad')}
+            className="flex min-h-[46px] items-center justify-between text-left font-medium text-[#1A1B1E] hover:text-[#1D4ED8]"
+          >
+            Política de privacidad
+            <span className="text-xs text-[#52565E]">→</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('/terminos')}
+            className="flex min-h-[46px] items-center justify-between text-left font-medium text-[#1A1B1E] hover:text-[#1D4ED8]"
+          >
+            Términos de uso
+            <span className="text-xs text-[#52565E]">→</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('/eliminar-cuenta')}
+            className="flex min-h-[46px] items-center justify-between text-left font-medium text-[#991B1B]"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              Eliminar cuenta y todos mis datos
+            </span>
+            <span className="text-xs">→</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+};
+
+export const LegalPage: React.FC<{
+  kind: 'privacidad' | 'terminos' | 'eliminar-cuenta';
+  user: UserProfile | null;
+  onNavigate: (path: string) => void;
+  onDeleted: () => void;
+}> = ({ kind, user, onNavigate, onDeleted }) => {
+  const [confirmEmail, setConfirmEmail] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const handleDelete = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    if (confirmEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
+      setErr('Escribí exactamente tu correo electrónico para confirmar.');
+      return;
+    }
+    setDeleting(true);
+    try {
+      await apiClient.deleteAccount();
+      onDeleted();
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : 'No pudimos eliminar la cuenta.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FAF8F4] px-4 py-10 text-[#1A1B1E]">
+      <div className="mx-auto max-w-2xl rounded-3xl border border-[#1A1B1E]/10 bg-white p-6 sm:p-8">
+        <button
+          type="button"
+          onClick={() => onNavigate(user ? '/perfil' : '/instalar')}
+          className="mb-4 min-h-[44px] text-xs font-semibold text-[#1D4ED8] hover:underline"
+        >
+          ← Volver
+        </button>
+
+        {kind === 'privacidad' && (
+          <>
+            <h1 className="font-display text-3xl font-bold">Política de privacidad</h1>
+            <div className="mt-4 space-y-4 text-sm leading-relaxed text-[#52565E]">
+              <p>
+                Biblioteca Inteligente almacena únicamente los enlaces compartidos, fichas generadas y metadatos asociados a tu biblioteca privada. Ningún otro usuario puede ver ni buscar dentro de tu espacio.
+              </p>
+              <p>
+                No vendemos datos personales ni compartimos tu historial con redes publicitarias. Las métricas internas de producto registran únicamente eventos agregados sin identificadores personales.
+              </p>
+              <p>
+                Las respuestas privadas de la API nunca se almacenan en la caché pública del Service Worker.
+              </p>
+            </div>
+          </>
+        )}
+
+        {kind === 'terminos' && (
+          <>
+            <h1 className="font-display text-3xl font-bold">Términos de uso</h1>
+            <div className="mt-4 space-y-4 text-sm leading-relaxed text-[#52565E]">
+              <p>
+                Biblioteca Inteligente es una herramienta de organización personal. Cada usuario es responsable de los enlaces que guarda y debe respetar los derechos de autor de los creadores originales; cada ficha conserva el enlace directo a la fuente original.
+              </p>
+              <p>
+                Las plataformas externas pueden restringir el acceso automatizado a contenido privado; en esos casos conservamos tu enlace original sin pérdida de información.
+              </p>
+            </div>
+          </>
+        )}
+
+        {kind === 'eliminar-cuenta' && (
+          <>
+            <h1 className="font-display text-3xl font-bold text-[#991B1B]">
+              Eliminación de cuenta y datos
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-[#52565E]">
+              Esta acción elimina de forma permanente tu cuenta, tu espacio de trabajo, todas las fichas guardadas, el historial de ingestas y tus sesiones activas.
+            </p>
+            {!user ? (
+              <div className="mt-5 rounded-2xl bg-[#FAF8F4] p-4 text-sm text-[#52565E]">
+                Iniciá sesión primero para poder eliminar tu cuenta personal directamente desde aquí.
+              </div>
+            ) : (
+              <form onSubmit={handleDelete} className="mt-6 space-y-4">
+                <div>
+                  <label htmlFor="delete-confirm" className="block text-xs font-semibold text-[#1A1B1E]">
+                    Confirmá escribiendo tu correo ({user.email})
+                  </label>
+                  <input
+                    id="delete-confirm"
+                    type="email"
+                    required
+                    value={confirmEmail}
+                    onChange={(e) => setConfirmEmail(e.target.value)}
+                    placeholder={user.email}
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-[#FAF8F4] px-3.5 text-sm"
+                  />
+                </div>
+                {err && <p className="text-xs font-medium text-[#991B1B]">{err}</p>}
+                <button
+                  type="submit"
+                  disabled={deleting}
+                  className="min-h-[48px] rounded-xl bg-[#991B1B] px-5 text-sm font-semibold text-white hover:bg-[#7F1D1D] disabled:opacity-60"
+                >
+                  {deleting ? 'Eliminando datos...' : 'Eliminar cuenta y datos permanentemente'}
+                </button>
+              </form>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+};

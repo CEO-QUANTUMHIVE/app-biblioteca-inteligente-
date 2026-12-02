@@ -1,0 +1,8 @@
+{
+  "name": "Biblioteca Inteligente",
+  "description": "Tu biblioteca personal de conocimiento creada automáticamente a partir de los reels que compartís.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

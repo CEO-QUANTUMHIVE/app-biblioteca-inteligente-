@@ -1,0 +1,202 @@
+import React from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Heart,
+  Link2,
+  RotateCw,
+} from 'lucide-react';
+import type { Recurso } from '../shared/types';
+import { ResourceMedia } from './ResourceMedia';
+
+interface ResourceCardProps {
+  recurso: Recurso;
+  onOpen: (id: string) => void;
+  onRetry?: (recurso: Recurso) => void;
+  onToggleFavorite?: (recurso: Recurso) => void;
+  matchReason?: string;
+}
+
+function formatShortDate(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat('es-AR', {
+      day: 'numeric',
+      month: 'short',
+    }).format(new Date(iso));
+  } catch {
+    return '';
+  }
+}
+
+export const ResourceCard: React.FC<ResourceCardProps> = ({
+  recurso,
+  onOpen,
+  onRetry,
+  onToggleFavorite,
+  matchReason,
+}) => {
+  const isProcessing = recurso.estado_analisis === 'procesando';
+  const isFailed = recurso.estado_analisis === 'fallido';
+  const isDuplicateLinked = recurso.estado_analisis === 'duplicado_vinculado';
+
+  return (
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-[#1A1B1E]/10 bg-white transition-shadow duration-200 hover:shadow-md">
+      <button
+        type="button"
+        onClick={() => onOpen(recurso.id)}
+        className="text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8]"
+        aria-label={`Abrir recurso: ${recurso.titulo}`}
+      >
+        <ResourceMedia
+          thumbnailUrl={recurso.thumbnail_url}
+          titulo={recurso.titulo}
+          plataforma={recurso.plataforma}
+          tema={recurso.tema}
+        />
+      </button>
+
+      <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
+        <div>
+          {/* Status indicator — never color alone */}
+          <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+            {isProcessing && (
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#1D4ED8]">
+                <Clock className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                Procesando
+              </span>
+            )}
+            {recurso.estado_analisis === 'guardado' && (
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#166534]">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Guardado
+              </span>
+            )}
+            {isFailed && (
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#991B1B]">
+                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                No se pudo procesar
+              </span>
+            )}
+            {isDuplicateLinked && (
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#52565E]">
+                <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Duplicado vinculado
+              </span>
+            )}
+
+            <span className="tabular-nums text-[#52565E]">
+              {formatShortDate(recurso.created_at)}
+            </span>
+          </div>
+
+          {/* Primary Title */}
+          <h3 className="font-display text-lg font-semibold leading-snug text-[#1A1B1E]">
+            <button
+              type="button"
+              onClick={() => onOpen(recurso.id)}
+              className="text-left hover:text-[#1D4ED8] focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
+            >
+              {recurso.titulo}
+            </button>
+          </h3>
+
+          {/* 1-line summary */}
+          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[#52565E]">
+            {isFailed && recurso.error_publico ? recurso.error_publico : recurso.resumen_breve}
+          </p>
+
+          {/* Conceptual match reason when shown in search */}
+          {matchReason && (
+            <p className="mt-2.5 rounded-lg bg-[#EFF4FF] px-3 py-2 text-xs font-medium leading-relaxed text-[#1E3A8A]">
+              {matchReason}
+            </p>
+          )}
+        </div>
+
+        {/* Unboxed clean metadata + actions */}
+        <div className="mt-4 border-t border-[#1A1B1E]/8 pt-3">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[#52565E]">
+            <span className="font-semibold text-[#1A1B1E]">{recurso.tema}</span>
+            {recurso.subtema && (
+              <>
+                <span aria-hidden="true">/</span>
+                <span>{recurso.subtema}</span>
+              </>
+            )}
+            {recurso.creador && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{recurso.creador}</span>
+              </>
+            )}
+          </div>
+
+          {recurso.etiquetas.length > 0 && (
+            <div className="mt-1 text-xs text-[#6B7280]">
+              {recurso.etiquetas.slice(0, 3).map((tag, i) => (
+                <React.Fragment key={tag}>
+                  {i > 0 && <span aria-hidden="true"> · </span>}
+                  <span>#{tag}</span>
+                </React.Fragment>
+              ))}
+            </div>
+          )}
+
+          {isFailed ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={() => onRetry(recurso)}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1E40AF]"
+                >
+                  <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Reintentar
+                </button>
+              )}
+              <a
+                href={recurso.url_original}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1A1B1E]/15 px-3.5 py-2 text-xs font-medium text-[#1A1B1E] hover:bg-[#F2EFE9]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                Abrir enlace original
+              </a>
+            </div>
+          ) : (
+            <div className="mt-2 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => onOpen(recurso.id)}
+                className="min-h-[44px] py-2 text-xs font-semibold text-[#1D4ED8] hover:underline"
+              >
+                Ver ficha completa
+              </button>
+              {onToggleFavorite && (
+                <button
+                  type="button"
+                  onClick={() => onToggleFavorite(recurso)}
+                  aria-label={
+                    recurso.es_favorito
+                      ? `Quitar ${recurso.titulo} de favoritos`
+                      : `Marcar ${recurso.titulo} como favorito`
+                  }
+                  aria-pressed={recurso.es_favorito}
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#52565E] transition-colors hover:bg-[#F2EFE9] hover:text-[#1A1B1E]"
+                >
+                  <Heart
+                    className={`h-4 w-4 ${recurso.es_favorito ? 'fill-[#B91C1C] text-[#B91C1C]' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+};
