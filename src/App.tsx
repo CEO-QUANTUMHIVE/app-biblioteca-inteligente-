@@ -1,19 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient } from './services/apiClient';
-import { flushOfflineShares } from './services/offlineQueue';
+import { flushOfflineSharesForAccount } from './services/offlineQueue';
+import {
+  buildPendingReceivePath,
+  clearPendingShare,
+  getPendingShare,
+} from './services/pendingShare';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
-import { usePWAInstall } from './hooks/usePWAInstall';
+import { ThemeProvider } from './context/ThemeContext';
+import { PWAInstallProvider, usePWAInstall } from './context/PWAInstallContext';
 import type { UserProfile } from './shared/types';
 import { NavigationShell, type ActiveTab } from './components/NavigationShell';
 import { InstallPage } from './pages/InstallPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { ReceivePage } from './pages/ReceivePage';
 import { LibraryPage } from './pages/LibraryPage';
+import { AssistantPage } from './pages/AssistantPage';
 import { SearchPage } from './pages/SearchPage';
 import { ResourceDetailPage } from './pages/ResourceDetailPage';
 import { LegalPage, ProfilePage } from './pages/ProfileAndLegalPages';
 
-export default function App() {
+const DEMO_ENABLED = import.meta.env.VITE_DEMO_MODE !== 'false';
+
+function AppShell() {
   const [pathname, setPathname] = useState<string>(() => window.location.pathname || '/');
   const [user, setUser] = useState<UserProfile | null>(null);
   const [booting, setBooting] = useState(true);
@@ -33,12 +42,12 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Boot session & optional ?autostart=1 deterministic demo entry
+  // Boot session & optional explicit ?autostart=1 demo entry (only when VITE_DEMO_MODE allows it)
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const qs = new URLSearchParams(window.location.search);
-      const autostart = qs.get('autostart') === '1';
+      const autostart = DEMO_ENABLED && qs.get('autostart') === '1';
 
       let me = await apiClient.getMe();
       if (!me && autostart) {
@@ -63,14 +72,40 @@ export default function App() {
     };
   }, []);
 
-  // Automatically flush offline queued shares when connectivity returns
+  // Automatically flush offline queued shares strictly scoped to the active user account
   useEffect(() => {
-    if (isOnline && user) {
-      flushOfflineShares().catch(() => {});
+    if (isOnline && user && !user.es_demo) {
+      flushOfflineSharesForAccount(user.id, (payload) => apiClient.createIngesta(payload)).catch(
+        () => {}
+      );
     }
   }, [isOnline, user]);
 
+  const resumePendingShareOrGo = useCallback(
+    (fallbackPath: string) => {
+      const pending = getPendingShare();
+      if (pending) {
+        clearPendingShare();
+        navigate(buildPendingReceivePath(pending));
+        return;
+      }
+      navigate(fallbackPath);
+    },
+    [navigate]
+  );
+
+  const handleAuthenticated = useCallback(
+    (authedUser: UserProfile) => {
+      setUser(authedUser);
+      if (authedUser.onboarding_completado) {
+        resumePendingShareOrGo(pathname === '/bienvenida' ? '/' : pathname);
+      }
+    },
+    [pathname, resumePendingShareOrGo]
+  );
+
   const handleEnterDemo = async () => {
+    if (!DEMO_ENABLED) return;
     const demoUser = await apiClient.loginDemo();
     if (!demoUser.onboarding_completado) {
       await apiClient.completeOnboarding();
@@ -78,18 +113,18 @@ export default function App() {
     } else {
       setUser(demoUser);
     }
-    navigate('/');
+    resumePendingShareOrGo('/');
   };
 
   const handleFinishOnboarding = async () => {
     await apiClient.completeOnboarding();
     setUser((prev) => (prev ? { ...prev, onboarding_completado: true } : prev));
-    navigate('/');
+    resumePendingShareOrGo('/');
   };
 
   if (booting) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FAF8F4] text-sm text-[#52565E]">
+      <div className="flex min-h-screen items-center justify-center bg-[#FAF8F4] text-sm text-[#52565E] dark:bg-[#121316] dark:text-[#A1A7B3]">
         Cargando Biblioteca Inteligente...
       </div>
     );
@@ -124,7 +159,7 @@ export default function App() {
     return (
       <ReceivePage
         user={user}
-        onAuthenticated={(u) => setUser(u)}
+        onAuthenticated={handleAuthenticated}
         onNavigate={navigate}
         isOnline={isOnline}
       />
@@ -135,7 +170,7 @@ export default function App() {
     return (
       <OnboardingPage
         user={user}
-        onAuthenticated={(u) => setUser(u)}
+        onAuthenticated={handleAuthenticated}
         onFinishOnboarding={handleFinishOnboarding}
         onNavigate={navigate}
       />
@@ -143,15 +178,12 @@ export default function App() {
   }
 
   // Root entry logic:
-  // 1. If unauthenticated & NOT standalone installed -> Install Experience first ("Cuando una persona visita el dominio desde su teléfono, la pantalla principal debe enfocarse en instalar la aplicación")
-  // 2. If unauthenticated & standalone installed -> First-Run Onboarding
-  // 3. If authenticated & !onboarding_completado -> First-Run 3-step explanation
   if (!user) {
     if (isInstalled) {
       return (
         <OnboardingPage
           user={null}
-          onAuthenticated={(u) => setUser(u)}
+          onAuthenticated={handleAuthenticated}
           onFinishOnboarding={handleFinishOnboarding}
           onNavigate={navigate}
         />
@@ -170,16 +202,16 @@ export default function App() {
     return (
       <OnboardingPage
         user={user}
-        onAuthenticated={(u) => setUser(u)}
+        onAuthenticated={handleAuthenticated}
         onFinishOnboarding={handleFinishOnboarding}
         onNavigate={navigate}
       />
     );
   }
 
-  // Authenticated Installed / App Shell Routes
+  // Authenticated Installed / App Shell Routes (3 tabs: Biblioteca | Asistente | Perfil)
   const activeTab: ActiveTab =
-    pathname === '/buscar' ? 'buscar' : pathname === '/perfil' ? 'perfil' : 'biblioteca';
+    pathname === '/asistente' ? 'asistente' : pathname === '/perfil' ? 'perfil' : 'biblioteca';
 
   const detailMatch = pathname.match(/^\/recursos\/([^/]+)$/);
 
@@ -191,7 +223,9 @@ export default function App() {
       showInstallCta={!isInstalled && isInstallable}
       onInstallClick={install}
     >
-      {pathname === '/buscar' ? (
+      {pathname === '/asistente' ? (
+        <AssistantPage user={user} onNavigate={navigate} />
+      ) : pathname === '/buscar' ? (
         <SearchPage onNavigate={navigate} />
       ) : pathname === '/perfil' ? (
         <ProfilePage
@@ -214,5 +248,15 @@ export default function App() {
         <LibraryPage user={user} onNavigate={navigate} />
       )}
     </NavigationShell>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <PWAInstallProvider>
+        <AppShell />
+      </PWAInstallProvider>
+    </ThemeProvider>
   );
 }

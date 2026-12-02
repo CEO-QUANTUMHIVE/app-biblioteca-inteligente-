@@ -1,71 +1,55 @@
-# Biblioteca Inteligente
+# Biblioteca Inteligente — PWA Frontend
 
-PWA móvil-first instalable en Android (con **Web Share Target API**) que convierte los reels compartidos desde Instagram, TikTok, YouTube Shorts, Facebook y Threads en una biblioteca personal de conocimiento organizada automáticamente por inteligencia artificial.
-
----
-
-## Requisitos e inicio local
-
-1. **Requisitos**: Node.js 22+ y una clave `GEMINI_API_KEY` configurada en el entorno del servidor (ver `.env.example`, sin secretos en el repositorio).
-2. **Instalación**:
-   ```bash
-   npm install
-   ```
-3. **Ejecución en desarrollo** (servidor Express + middleware Vite en puerto `3000`):
-   ```bash
-   npm run dev
-   ```
-4. **Pruebas unitarias** (parser de enlaces compartidos, canonicalización, búsqueda conceptual e idempotencia):
-   ```bash
-   npm test
-   ```
-5. **Compilación de producción**:
-   ```bash
-   npm run build
-   npm start
-   ```
+Aplicación web progresiva (PWA) instalable y *mobile-first* preparada para publicarse en la raíz del dominio **`https://biblioteca.quantumhive.com.ar`**, recibir reels mediante Web Share Target (`POST /share-target` -> `/recibir`) y conectarse con el backend externo bajo `/api/*` en el mismo dominio.
 
 ---
 
-## Verificación de instalación y Web Share Target en Android
+## Publicación en `https://biblioteca.quantumhive.com.ar`
 
-Para probar el recorrido real en un teléfono Android:
-
-1. Publicá la aplicación en un dominio propio con **HTTPS obligatorio** (Cloud Run, Fly.io, Railway, Render o VPS con Caddy/Nginx + TLS). *Nota: Android Chrome no registra `share_target` sobre HTTP plano ni dentro de iframes embebidos.*
-2. Abrí `https://tu-dominio.com` o `https://tu-dominio.com/instalar` desde **Google Chrome en Android**.
-3. Tocá **“Instalar Biblioteca”** (o en el menú de Chrome `⋮` -> **Instalar aplicación**).
-4. Abrí la app instalada por primera vez, creá tu cuenta o iniciá sesión y tocá **“Entendido, abrir mi biblioteca”**.
-5. Abrí **Instagram** (o TikTok / YouTube), elegí un reel y tocá **Compartir**.
-6. Seleccioná **Biblioteca Inteligente** en la hoja de compartir del sistema.
-7. Verificá que aparece inmediatamente **“Reel recibido”** con el progreso en 5 etapas, podés cerrar la app y al volver encontrarás la ficha analizada en **Mi Biblioteca**.
+- **Raíz y rutas preservadas**: `vite.config.ts` (`base: '/'`), `manifest` (`id: '/'`, `start_url: '/'`, `scope: '/'`, `share_target.action: '/share-target'`) y Service Worker (`src/sw.ts`) preservan las rutas `/recibir`, `/asistente`, `/perfil`, `/instalar`, `/bienvenida`, `/recursos/:id` y `POST /share-target`.
+- **Enrutamiento de backend en el mismo dominio (`/api/*`)**: El cliente HTTP (`src/services/apiClient.ts`) realiza todas las llamadas a rutas relativas `/api/*` por defecto. No requiere `VITE_API_BASE_URL` en producción ni para revisar la demostración.
+- **Revisión previa sin backend conectado**:
+  - Mientras el proxy hacia `/api/*` no esté activo en `https://biblioteca.quantumhive.com.ar`, la aplicación no considera al dominio público como una API conectada ni muestra errores falsos de JSON ante respuestas HTML.
+  - Se puede recorrer toda la interfaz mediante el **Modo Demostración explícito** (`Explorar con ejemplos` o `/?autostart=1`), sin `VITE_API_BASE_URL` ni claves de Neon o modelos de IA.
 
 ---
 
-## Despliegue en producción
+## Estado real de implementación
 
-- **Comando de build**: `npm run build`
-- **Comando de arranque**: `npm start`
-- **Variables de entorno** (`.env.example`):
-  - `GEMINI_API_KEY`: clave del servidor para `@google/genai` (`gemini-4-hydrogen`). Nunca se expone al navegador.
-  - `APP_URL`: URL pública HTTPS del dominio.
-  - `SESSION_SECRET`: secreto estable para firmar sesiones entre reinicios.
-  - `PORT`: puerto HTTP (por defecto `3000`).
-- **Cabeceras de seguridad incluidas**: `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` y `Strict-Transport-Security` en producción.
-- **Páginas legales y privacidad incluidas**: `/privacidad`, `/terminos`, `/eliminar-cuenta`.
+### 1. Frontend implementado y aprobado para integración
+- **Instalación PWA & Singletón de eventos**: `PWAInstallProvider` escucha una única vez `beforeinstallprompt` y `appinstalled`, confirmando instalación solo tras `appinstalled` o modo `standalone`. Aclara que el registro directo en el menú Compartir del sistema corresponde al **MVP en Android**.
+- **Tema Claro / Oscuro**: `ThemeProvider` y `ThemeToggleButton` con variantes `dark:*` nativas de Tailwind v4 (`@custom-variant dark`) y persistencia en `localStorage` (`bi_theme`).
+- **Preservación de enlace compartido previo al login**: al llegar a `/recibir` sin sesión, `src/services/pendingShare.ts` guarda el enlace en `sessionStorage` a través de `/bienvenida` (registro/login y onboarding) y lo reanuda automáticamente en `/recibir`.
+- **Cola sin conexión aislada por cuenta**: `src/services/offlineQueue.ts` asocia cada envío pendiente a `accountId` (`user_id` o `'unassigned'`), nunca envía automáticamente ítems de otra cuenta ni descarta en silencio ante falta de espacio (`STORAGE_FULL`).
+- **Service Worker (`src/sw.ts`)**: resuelve redirecciones offline de `POST /share-target` con URLs absolutas (`new URL(..., self.location.origin).toString()`) y excluye `/api/*` y `/share-target` del fallback SPA.
+- **Navegación de 3 secciones**: **Biblioteca** (`/` con búsqueda conceptual integrada, filtros por Categorías personales y Colecciones), **Asistente** (`/asistente` con historial, contexto de reel, streaming SSE/JSON, referencias citadas, acciones reversibles y preferencias recordadas) y **Perfil** (`/perfil`).
+
+### 2. Backend externo pendiente de conexión en despliegue
+- El backend definitivo (Node + Neon PostgreSQL + autenticación + descarga de video + Qwen + búsqueda y asistente) se enrutará bajo `/api/*` y `POST /share-target` en el mismo dominio según [`CONTRATO_API.md`](./CONTRATO_API.md).
+- Los archivos `server.ts` y `server/*` permanecen únicamente como referencia de transición y para entorno local de desarrollo.
+
+### 3. Recorrido real en Android pendiente de verificación física
+- El funcionamiento de interfaz, tema claro/oscuro, asistente, preservación de enlace pendiente tras login y compilación se verificó en Chromium local.
+- La recepción real desde el *Share Sheet* de Android requiere el despliegue HTTPS en `https://biblioteca.quantumhive.com.ar` con el backend externo conectado.
 
 ---
 
-## Elementos preparados para conectar con backend externo de escala
+## Variables de entorno del frontend
 
-Esta aplicación incluye un backend real funcional con SQLite local (`.data/biblioteca.db`), cola en proceso y Gemini en servidor. Al migrar a infraestructura distribuida de producción, conectá estos 5 componentes externos:
+Revisar [`.env.example`](./.env.example):
+- `VITE_API_BASE_URL`: vacío por defecto para usar `/api/*` bajo el mismo dominio (no es necesario definirlo).
+- `VITE_DEMO_MODE`: `'true'` (por defecto) o `'false'` para habilitar o deshabilitar el acceso explícito al modo demostración.
 
-1. **Autenticación y base multi-región con RLS nativo (Supabase Auth + PostgreSQL)**:
-   - Reemplazar las tablas locales en `server/db.ts` y `server/auth.ts` por PostgreSQL + Supabase Auth activando políticas `Row Level Security` (`workspace_id` / `user_id = auth.uid()`).
-2. **Cola durable distribuida (BullMQ + Redis / Cloud Tasks / Inngest)**:
-   - Reemplazar la cola en memoria + SQLite (`server/worker.ts`) por un broker externo para reintentos con backoff ante reinicios o múltiples réplicas.
-3. **Worker extractor multimedia (`yt-dlp` / API oficial o proxies residenciales)**:
-   - Instagram y TikTok restringen descargas directas desde IPs de datacenter. El módulo `server/extractor.ts` hoy extrae oEmbed y OpenGraph públicos; conectar un worker dedicado permite descargar MP4/audio para transcripción completa con `gemini-3.5-transcribe`.
-4. **Almacenamiento de objetos (S3 / Supabase Storage / GCS)**:
-   - Persistir copias de miniaturas y clips extraídos para evitar que caduquen las URLs firmadas de redes sociales.
-5. **Búsqueda vectorial con embeddings (`pgvector` + `gemini-embedding-2`)**:
-   - Complementar `semanticSearchResources` (`server/ai.ts`) con índices `pgvector` para bibliotecas con miles de reels.
+---
+
+## Comandos y exportación para GitHub
+
+```bash
+npm install --no-audit --no-fund
+npm test
+npm run lint
+npm run build
+```
+
+Al no haber repositorio Git inicializado en el entorno de trabajo, se generó el paquete limpio listo para incorporar a GitHub:
+- `biblioteca-inteligente-frontend.tar.gz` (código fuente completo, configuración PWA, `CONTRATO_API.md` y documentación, excluyendo `node_modules`, `dist` y archivos temporales).

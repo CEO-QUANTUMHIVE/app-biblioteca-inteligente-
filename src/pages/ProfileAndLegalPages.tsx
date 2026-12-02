@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Download,
   LogOut,
+  MessageSquareText,
   RotateCcw,
   Share2,
   ShieldCheck,
@@ -12,6 +13,7 @@ import {
 import { apiClient } from '../services/apiClient';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import type { Recurso, UserProfile } from '../shared/types';
+import { ThemeToggleButton } from '../components/ThemeToggleButton';
 
 interface ProfilePageProps {
   user: UserProfile;
@@ -26,7 +28,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   onLoggedOut,
   onSwitchAccount,
 }) => {
-  const { isInstalled, isInstallable, install } = usePWAInstall();
+  const { isInstalled, isInstallable, isInstallingPending, isIOS, install } = usePWAInstall();
   const [archived, setArchived] = useState<Recurso[]>([]);
   const [shareText, setShareText] = useState('');
   const [shareTitle, setShareTitle] = useState('');
@@ -84,25 +86,30 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
   return (
     <div className="max-w-3xl space-y-6">
-      <div>
-        <h1 className="font-display text-3xl font-bold text-[#1A1B1E] sm:text-4xl">Perfil</h1>
-        <p className="mt-1 text-sm text-[#52565E]">
-          Tu espacio privado, instalación PWA y verificación del menú Compartir.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-bold text-[#1A1B1E] dark:text-[#F4F2ED] sm:text-4xl">
+            Perfil
+          </h1>
+          <p className="mt-1 text-sm text-[#52565E] dark:text-[#A1A7B3]">
+            Tu espacio privado, apariencia, instalación PWA y prueba del menú Compartir.
+          </p>
+        </div>
+        <ThemeToggleButton />
       </div>
 
       {/* Account & Isolation Card */}
-      <section className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6">
+      <section className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6 dark:border-white/10 dark:bg-[#1A1C21]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#1D4ED8]">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               {user.es_demo ? 'Modo demostración aislado' : 'Biblioteca personal privada'}
             </div>
-            <h2 className="mt-1.5 font-display text-xl font-bold text-[#1A1B1E]">
+            <h2 className="mt-1.5 font-display text-xl font-bold text-[#1A1B1E] dark:text-[#F4F2ED]">
               {user.nombre}
             </h2>
-            <p className="text-sm text-[#52565E]">
+            <p className="text-sm text-[#52565E] dark:text-[#A1A7B3]">
               {user.email} · {user.workspace_nombre}
             </p>
           </div>
@@ -120,7 +127,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1A1B1E]/15 bg-white px-4 text-xs font-semibold text-[#1A1B1E] hover:bg-[#F2EFE9]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1A1B1E]/15 bg-white px-4 text-xs font-semibold text-[#1A1B1E] hover:bg-[#F2EFE9] dark:border-white/15 dark:bg-[#24272E] dark:text-[#F4F2ED]"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               Cerrar sesión
@@ -129,15 +136,15 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         </div>
 
         {user.es_demo && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FAF8F4] p-4">
-            <p className="text-xs leading-relaxed text-[#52565E]">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FAF8F4] p-4 dark:bg-[#121316]">
+            <p className="text-xs leading-relaxed text-[#52565E] dark:text-[#A1A7B3]">
               Estás explorando datos de ejemplo separados de producción. Podés restablecerlos cuando quieras.
             </p>
             <button
               type="button"
               onClick={handleResetDemo}
               disabled={resetBusy}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-xs font-semibold text-[#1A1B1E]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-xs font-semibold text-[#1A1B1E] dark:border-white/15 dark:bg-[#1A1C21] dark:text-[#F4F2ED]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               {resetDone ? 'Ejemplos restaurados' : resetBusy ? 'Restaurando...' : 'Restaurar ejemplos'}
@@ -146,20 +153,46 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         )}
       </section>
 
+      {/* Assistant Shortcut */}
+      <section className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6 dark:border-white/10 dark:bg-[#1A1C21]">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]">
+              Asistente Personal de Biblioteca
+            </h2>
+            <p className="mt-1 text-xs text-[#52565E] dark:text-[#A1A7B3]">
+              Revisá tu historial de conversaciones o editá las preferencias recordadas por el asistente.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('/asistente')}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 text-xs font-semibold text-white hover:bg-[#1E40AF]"
+          >
+            <MessageSquareText className="h-4 w-4" aria-hidden="true" />
+            Abrir Asistente
+          </button>
+        </div>
+      </section>
+
       {/* PWA Install Status */}
-      <section className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6">
-        <h2 className="font-display text-lg font-semibold text-[#1A1B1E]">
+      <section className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6 dark:border-white/10 dark:bg-[#1A1C21]">
+        <h2 className="font-display text-lg font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]">
           Instalación y menú Compartir
         </h2>
         {isInstalled ? (
-          <div className="mt-3 flex items-center gap-2 text-sm font-medium text-[#166534]">
+          <div className="mt-3 flex items-center gap-2 text-sm font-medium text-[#166534] dark:text-[#4ADE80]">
             <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-            Aplicación instalada en modo independiente. Ya figura en el menú Compartir.
+            {isIOS
+              ? 'Aplicación abierta desde tu pantalla de inicio. Nota: el destino directo en Compartir del sistema aplica al MVP en Android.'
+              : 'Aplicación instalada en modo independiente. Lista para recibir reels desde el menú Compartir en Android.'}
           </div>
         ) : (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
-            <p className="text-sm text-[#52565E]">
-              Instalá Biblioteca Inteligente en Android para recibir reels directo desde Instagram o TikTok.
+            <p className="text-sm text-[#52565E] dark:text-[#A1A7B3]">
+              {isInstallingPending
+                ? 'Instalación iniciada: aguardando confirmación del sistema.'
+                : 'Instalá Biblioteca Inteligente en Android (MVP) para recibir reels directo desde Instagram, TikTok o YouTube.'}
             </p>
             {isInstallable ? (
               <button
@@ -174,7 +207,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('/instalar')}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#1A1B1E]/15 bg-white px-4 text-xs font-semibold text-[#1A1B1E]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#1A1B1E]/15 bg-white px-4 text-xs font-semibold text-[#1A1B1E] dark:border-white/15 dark:bg-[#24272E] dark:text-[#F4F2ED]"
               >
                 Ver guía de instalación
               </button>
@@ -183,22 +216,28 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         )}
       </section>
 
-      {/* Share Target Verification Tool (Useful in desktop/testing without Android OS sheet) */}
-      <section id="probar-compartir" className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6">
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#1D4ED8]">
+      {/* Share Target Verification Tool */}
+      <section
+        id="probar-compartir"
+        className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6 dark:border-white/10 dark:bg-[#1A1C21]"
+      >
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
           <Share2 className="h-4 w-4" aria-hidden="true" />
           Prueba de recepción (Web Share Target)
         </div>
-        <h2 className="mt-1 font-display text-lg font-semibold text-[#1A1B1E]">
+        <h2 className="mt-1 font-display text-lg font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]">
           Simular envío desde Compartir
         </h2>
-        <p className="mt-1 text-xs leading-relaxed text-[#52565E]">
-          Podés pegar exactamente el texto que envía Instagram (incluyendo parámetros de seguimiento) para comprobar la normalización, el análisis asíncrono y la detección de duplicados.
+        <p className="mt-1 text-xs leading-relaxed text-[#52565E] dark:text-[#A1A7B3]">
+          Podés pegar exactamente el texto que envía Instagram (incluyendo parámetros de seguimiento) para comprobar la normalización, el envío al backend y la detección de duplicados.
         </p>
 
         <form onSubmit={handleSimulateShare} className="mt-4 space-y-3">
           <div>
-            <label htmlFor="share-sim-title" className="block text-xs font-semibold text-[#1A1B1E]">
+            <label
+              htmlFor="share-sim-title"
+              className="block text-xs font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]"
+            >
               Título opcional (campo title)
             </label>
             <input
@@ -206,12 +245,15 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               type="text"
               value={shareTitle}
               onChange={(e) => setShareTitle(e.target.value)}
-              placeholder="Ej. Reel de productividad"
-              className="mt-1 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-[#FAF8F4] px-3.5 text-sm"
+              placeholder="Ej. Masa de pizza napolitana"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-[#FAF8F4] px-3.5 text-sm text-[#1A1B1E] dark:border-white/15 dark:bg-[#121316] dark:text-[#F4F2ED]"
             />
           </div>
           <div>
-            <label htmlFor="share-sim-text" className="block text-xs font-semibold text-[#1A1B1E]">
+            <label
+              htmlFor="share-sim-text"
+              className="block text-xs font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]"
+            >
               Texto o enlace compartido (campo text/url)
             </label>
             <textarea
@@ -220,13 +262,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               required
               value={shareText}
               onChange={(e) => setShareText(e.target.value)}
-              placeholder="Ej. Mirá este video sobre agentes https://www.youtube.com/shorts/ProdSistema04?si=abc"
-              className="mt-1 w-full rounded-xl border border-[#1A1B1E]/15 bg-[#FAF8F4] p-3 text-sm"
+              placeholder="Ej. Mirá esta receta de pizza https://www.instagram.com/reel/DemoPizza24h/?igsh=abc"
+              className="mt-1 w-full rounded-xl border border-[#1A1B1E]/15 bg-[#FAF8F4] p-3 text-sm text-[#1A1B1E] dark:border-white/15 dark:bg-[#121316] dark:text-[#F4F2ED]"
             />
           </div>
 
           {shareError && (
-            <p role="alert" className="rounded-xl bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]">
+            <p
+              role="alert"
+              className="rounded-xl bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B] dark:bg-[#450A0A] dark:text-[#FECACA]"
+            >
               {shareError}
             </p>
           )}
@@ -243,10 +288,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               type="button"
               onClick={() =>
                 setShareText(
-                  'Mirá este reel sobre automatización con IA https://www.instagram.com/reel/DemoPrueba99/?igsh=xyz123'
+                  'Mirá este reel de decoración https://www.instagram.com/reel/DemoPruebaHogar99/?igsh=xyz123'
                 )
               }
-              className="min-h-[44px] rounded-xl border border-[#1A1B1E]/15 px-3.5 text-xs font-medium text-[#52565E] hover:text-[#1A1B1E]"
+              className="min-h-[44px] rounded-xl border border-[#1A1B1E]/15 px-3.5 text-xs font-medium text-[#52565E] hover:text-[#1A1B1E] dark:border-white/15 dark:text-[#A1A7B3] dark:hover:text-[#F4F2ED]"
             >
               Usar ejemplo con texto + Instagram
             </button>
@@ -256,22 +301,24 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
       {/* Archived items recovery */}
       {archived.length > 0 && (
-        <section className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#1A1B1E]">
-            <Archive className="h-4 w-4 text-[#52565E]" aria-hidden="true" />
+        <section className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6 dark:border-white/10 dark:bg-[#1A1C21]">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]">
+            <Archive className="h-4 w-4 text-[#52565E] dark:text-[#A1A7B3]" aria-hidden="true" />
             Archivados ({archived.length})
           </div>
-          <ul className="mt-3 divide-y divide-[#1A1B1E]/8">
+          <ul className="mt-3 divide-y divide-[#1A1B1E]/8 dark:divide-white/10">
             {archived.map((item) => (
               <li key={item.id} className="flex items-center justify-between gap-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-[#1A1B1E]">{item.titulo}</p>
-                  <p className="text-xs text-[#52565E]">{item.tema}</p>
+                  <p className="truncate text-sm font-medium text-[#1A1B1E] dark:text-[#F4F2ED]">
+                    {item.titulo}
+                  </p>
+                  <p className="text-xs text-[#52565E] dark:text-[#A1A7B3]">{item.tema}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleUnarchive(item.id)}
-                  className="min-h-[40px] shrink-0 rounded-xl border border-[#1A1B1E]/15 px-3 text-xs font-semibold text-[#1D4ED8]"
+                  className="min-h-[40px] shrink-0 rounded-xl border border-[#1A1B1E]/15 px-3 text-xs font-semibold text-[#1D4ED8] dark:border-white/15 dark:text-[#60A5FA]"
                 >
                   Restaurar
                 </button>
@@ -282,31 +329,31 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       )}
 
       {/* Privacy, Terms & Account Deletion Links */}
-      <section className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6">
-        <h2 className="font-display text-lg font-semibold text-[#1A1B1E]">
+      <section className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6 dark:border-white/10 dark:bg-[#1A1C21]">
+        <h2 className="font-display text-lg font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]">
           Privacidad y datos
         </h2>
-        <div className="mt-3 flex flex-col divide-y divide-[#1A1B1E]/8 text-sm">
+        <div className="mt-3 flex flex-col divide-y divide-[#1A1B1E]/8 text-sm dark:divide-white/10">
           <button
             type="button"
             onClick={() => onNavigate('/privacidad')}
-            className="flex min-h-[46px] items-center justify-between text-left font-medium text-[#1A1B1E] hover:text-[#1D4ED8]"
+            className="flex min-h-[46px] items-center justify-between text-left font-medium text-[#1A1B1E] hover:text-[#1D4ED8] dark:text-[#F4F2ED] dark:hover:text-[#60A5FA]"
           >
             Política de privacidad
-            <span className="text-xs text-[#52565E]">→</span>
+            <span className="text-xs text-[#52565E] dark:text-[#A1A7B3]">→</span>
           </button>
           <button
             type="button"
             onClick={() => onNavigate('/terminos')}
-            className="flex min-h-[46px] items-center justify-between text-left font-medium text-[#1A1B1E] hover:text-[#1D4ED8]"
+            className="flex min-h-[46px] items-center justify-between text-left font-medium text-[#1A1B1E] hover:text-[#1D4ED8] dark:text-[#F4F2ED] dark:hover:text-[#60A5FA]"
           >
             Términos de uso
-            <span className="text-xs text-[#52565E]">→</span>
+            <span className="text-xs text-[#52565E] dark:text-[#A1A7B3]">→</span>
           </button>
           <button
             type="button"
             onClick={() => onNavigate('/eliminar-cuenta')}
-            className="flex min-h-[46px] items-center justify-between text-left font-medium text-[#991B1B]"
+            className="flex min-h-[46px] items-center justify-between text-left font-medium text-[#991B1B] dark:text-[#F87171]"
           >
             <span className="inline-flex items-center gap-2">
               <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -349,22 +396,25 @@ export const LegalPage: React.FC<{
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4] px-4 py-10 text-[#1A1B1E]">
-      <div className="mx-auto max-w-2xl rounded-3xl border border-[#1A1B1E]/10 bg-white p-6 sm:p-8">
-        <button
-          type="button"
-          onClick={() => onNavigate(user ? '/perfil' : '/instalar')}
-          className="mb-4 min-h-[44px] text-xs font-semibold text-[#1D4ED8] hover:underline"
-        >
-          ← Volver
-        </button>
+    <div className="min-h-screen bg-[#FAF8F4] px-4 py-10 text-[#1A1B1E] dark:bg-[#121316] dark:text-[#F4F2ED]">
+      <div className="mx-auto max-w-2xl rounded-3xl border border-[#1A1B1E]/10 bg-white p-6 sm:p-8 dark:border-white/10 dark:bg-[#1A1C21]">
+        <div className="mb-4 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => onNavigate(user ? '/perfil' : '/instalar')}
+            className="min-h-[44px] text-xs font-semibold text-[#1D4ED8] hover:underline dark:text-[#60A5FA]"
+          >
+            ← Volver
+          </button>
+          <ThemeToggleButton compact />
+        </div>
 
         {kind === 'privacidad' && (
           <>
             <h1 className="font-display text-3xl font-bold">Política de privacidad</h1>
-            <div className="mt-4 space-y-4 text-sm leading-relaxed text-[#52565E]">
+            <div className="mt-4 space-y-4 text-sm leading-relaxed text-[#52565E] dark:text-[#A1A7B3]">
               <p>
-                Biblioteca Inteligente almacena únicamente los enlaces compartidos, fichas generadas y metadatos asociados a tu biblioteca privada. Ningún otro usuario puede ver ni buscar dentro de tu espacio.
+                Biblioteca Inteligente almacena únicamente los enlaces compartidos, fichas generadas, conversaciones del asistente y metadatos asociados a tu biblioteca privada. Ningún otro usuario puede ver ni buscar dentro de tu espacio.
               </p>
               <p>
                 No vendemos datos personales ni compartimos tu historial con redes publicitarias. Las métricas internas de producto registran únicamente eventos agregados sin identificadores personales.
@@ -379,7 +429,7 @@ export const LegalPage: React.FC<{
         {kind === 'terminos' && (
           <>
             <h1 className="font-display text-3xl font-bold">Términos de uso</h1>
-            <div className="mt-4 space-y-4 text-sm leading-relaxed text-[#52565E]">
+            <div className="mt-4 space-y-4 text-sm leading-relaxed text-[#52565E] dark:text-[#A1A7B3]">
               <p>
                 Biblioteca Inteligente es una herramienta de organización personal. Cada usuario es responsable de los enlaces que guarda y debe respetar los derechos de autor de los creadores originales; cada ficha conserva el enlace directo a la fuente original.
               </p>
@@ -392,20 +442,23 @@ export const LegalPage: React.FC<{
 
         {kind === 'eliminar-cuenta' && (
           <>
-            <h1 className="font-display text-3xl font-bold text-[#991B1B]">
+            <h1 className="font-display text-3xl font-bold text-[#991B1B] dark:text-[#F87171]">
               Eliminación de cuenta y datos
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#52565E]">
+            <p className="mt-3 text-sm leading-relaxed text-[#52565E] dark:text-[#A1A7B3]">
               Esta acción elimina de forma permanente tu cuenta, tu espacio de trabajo, todas las fichas guardadas, el historial de ingestas y tus sesiones activas.
             </p>
             {!user ? (
-              <div className="mt-5 rounded-2xl bg-[#FAF8F4] p-4 text-sm text-[#52565E]">
+              <div className="mt-5 rounded-2xl bg-[#FAF8F4] p-4 text-sm text-[#52565E] dark:bg-[#121316] dark:text-[#A1A7B3]">
                 Iniciá sesión primero para poder eliminar tu cuenta personal directamente desde aquí.
               </div>
             ) : (
               <form onSubmit={handleDelete} className="mt-6 space-y-4">
                 <div>
-                  <label htmlFor="delete-confirm" className="block text-xs font-semibold text-[#1A1B1E]">
+                  <label
+                    htmlFor="delete-confirm"
+                    className="block text-xs font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]"
+                  >
                     Confirmá escribiendo tu correo ({user.email})
                   </label>
                   <input
@@ -415,10 +468,12 @@ export const LegalPage: React.FC<{
                     value={confirmEmail}
                     onChange={(e) => setConfirmEmail(e.target.value)}
                     placeholder={user.email}
-                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-[#FAF8F4] px-3.5 text-sm"
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-[#FAF8F4] px-3.5 text-sm text-[#1A1B1E] dark:border-white/15 dark:bg-[#121316] dark:text-[#F4F2ED]"
                   />
                 </div>
-                {err && <p className="text-xs font-medium text-[#991B1B]">{err}</p>}
+                {err && (
+                  <p className="text-xs font-medium text-[#991B1B] dark:text-[#F87171]">{err}</p>
+                )}
                 <button
                   type="submit"
                   disabled={deleting}

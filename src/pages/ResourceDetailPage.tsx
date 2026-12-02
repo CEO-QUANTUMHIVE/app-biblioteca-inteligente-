@@ -1,16 +1,20 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AlertCircle,
   Archive,
   ArrowLeft,
   Check,
+  Clock,
   Edit3,
   ExternalLink,
+  FolderPlus,
   Heart,
+  MessageSquareText,
   RotateCw,
   X,
 } from 'lucide-react';
 import { apiClient } from '../services/apiClient';
-import type { Recurso } from '../shared/types';
+import type { Categoria, Coleccion, Recurso } from '../shared/types';
 import { ResourceMedia } from '../components/ResourceMedia';
 
 interface ResourceDetailPageProps {
@@ -37,6 +41,8 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
 }) => {
   const [recurso, setRecurso] = useState<Recurso | null>(null);
   const [relacionados, setRelacionados] = useState<Recurso[]>([]);
+  const [allColecciones, setAllColecciones] = useState<Coleccion[]>([]);
+  const [allCategorias, setAllCategorias] = useState<Categoria[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,6 +52,9 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
   const [editTema, setEditTema] = useState('');
   const [editSubtema, setEditSubtema] = useState('');
   const [editEtiquetas, setEditEtiquetas] = useState('');
+  const [selectedCatIds, setSelectedCatIds] = useState<string[]>([]);
+  const [selectedColIds, setSelectedColIds] = useState<string[]>([]);
+  const [newColName, setNewColName] = useState('');
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -53,13 +62,21 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const data = await apiClient.getRecurso(recursoId);
+      const [data, cols, cats] = await Promise.all([
+        apiClient.getRecurso(recursoId),
+        apiClient.listColecciones().catch(() => [] as Coleccion[]),
+        apiClient.listCategorias().catch(() => [] as Categoria[]),
+      ]);
       setRecurso(data.recurso);
       setRelacionados(data.relacionados);
+      setAllColecciones(cols);
+      setAllCategorias(cats);
       setEditTitulo(data.recurso.titulo);
       setEditTema(data.recurso.tema);
       setEditSubtema(data.recurso.subtema);
       setEditEtiquetas(data.recurso.etiquetas.join(', '));
+      setSelectedCatIds(data.recurso.categorias?.map((c) => c.id) || []);
+      setSelectedColIds(data.recurso.colecciones?.map((c) => c.id) || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos cargar este recurso.');
     } finally {
@@ -79,6 +96,15 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
     setRecurso(updated);
   };
 
+  const handleCreateCollectionInline = async () => {
+    const clean = newColName.trim();
+    if (!clean) return;
+    const created = await apiClient.createColeccion(clean);
+    setAllColecciones((prev) => [...prev, created]);
+    setSelectedColIds((prev) => [...prev, created.id]);
+    setNewColName('');
+  };
+
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!recurso) return;
@@ -88,11 +114,19 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
         .split(',')
         .map((t) => t.trim().replace(/^#/, '').toLowerCase())
         .filter(Boolean);
+
+      const nextCategorias = allCategorias.filter((c) => selectedCatIds.includes(c.id));
+      const nextColecciones = allColecciones.filter((c) => selectedColIds.includes(c.id));
+
       const updated = await apiClient.updateRecurso(recurso.id, {
         titulo: editTitulo,
         tema: editTema,
         subtema: editSubtema,
         etiquetas: tags,
+        categorias: nextCategorias.length > 0 ? nextCategorias : undefined,
+        colecciones: nextColecciones,
+        categoria_ids: selectedCatIds,
+        coleccion_ids: selectedColIds,
       });
       setRecurso(updated);
       setEditing(false);
@@ -123,16 +157,16 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="h-8 w-36 animate-pulse rounded-lg bg-[#EFECE5]" />
-        <div className="h-72 animate-pulse rounded-3xl bg-white" />
+        <div className="h-8 w-36 animate-pulse rounded-lg bg-[#EFECE5] dark:bg-[#24272E]" />
+        <div className="h-72 animate-pulse rounded-3xl bg-white dark:bg-[#1A1C21]" />
       </div>
     );
   }
 
   if (error || !recurso) {
     return (
-      <div className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6">
-        <p className="text-sm font-medium text-[#991B1B]">
+      <div className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6 dark:border-white/10 dark:bg-[#1A1C21]">
+        <p className="text-sm font-medium text-[#991B1B] dark:text-[#F87171]">
           {error || 'Recurso no encontrado.'}
         </p>
         <button
@@ -147,13 +181,17 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
     );
   }
 
+  const isPendingAnalysis =
+    recurso.estado_analisis === 'recibido' || recurso.estado_analisis === 'procesando';
+  const isFailedAnalysis = recurso.estado_analisis === 'fallido';
+
   return (
     <div className="max-w-4xl">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => onNavigate('/')}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-2 text-sm font-medium text-[#52565E] hover:text-[#1A1B1E]"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-2 text-sm font-medium text-[#52565E] hover:text-[#1A1B1E] dark:text-[#A1A7B3] dark:hover:text-[#F4F2ED]"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Volver a Mi Biblioteca
@@ -162,25 +200,34 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() => onNavigate(`/asistente?recursoId=${encodeURIComponent(recurso.id)}`)}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1D4ED8] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1E40AF]"
+          >
+            <MessageSquareText className="h-4 w-4" aria-hidden="true" />
+            Conversar sobre este reel
+          </button>
+
+          <button
+            type="button"
             onClick={handleToggleFavorite}
             aria-pressed={recurso.es_favorito}
             className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
               recurso.es_favorito
-                ? 'border-[#B91C1C]/30 bg-[#FEF2F2] text-[#B91C1C]'
-                : 'border-[#1A1B1E]/15 bg-white text-[#1A1B1E] hover:bg-[#F2EFE9]'
+                ? 'border-[#B91C1C]/30 bg-[#FEF2F2] text-[#B91C1C] dark:border-[#F87171]/35 dark:bg-[#450A0A] dark:text-[#FCA5A5]'
+                : 'border-[#1A1B1E]/15 bg-white text-[#1A1B1E] hover:bg-[#F2EFE9] dark:border-white/15 dark:bg-[#1A1C21] dark:text-[#F4F2ED] dark:hover:bg-[#24272E]'
             }`}
           >
             <Heart
-              className={`h-4 w-4 ${recurso.es_favorito ? 'fill-[#B91C1C]' : ''}`}
+              className={`h-4 w-4 ${recurso.es_favorito ? 'fill-[#B91C1C] dark:fill-[#FCA5A5]' : ''}`}
               aria-hidden="true"
             />
-            {recurso.es_favorito ? 'Favorito' : 'Marcar favorito'}
+            {recurso.es_favorito ? 'Favorito' : 'Favorito'}
           </button>
 
           <button
             type="button"
             onClick={() => setEditing((v) => !v)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-xs font-semibold text-[#1A1B1E] hover:bg-[#F2EFE9]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-xs font-semibold text-[#1A1B1E] hover:bg-[#F2EFE9] dark:border-white/15 dark:bg-[#1A1C21] dark:text-[#F4F2ED] dark:hover:bg-[#24272E]"
           >
             <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
             Editar
@@ -189,7 +236,7 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
           <button
             type="button"
             onClick={handleRetryAnalysis}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-xs font-semibold text-[#1A1B1E] hover:bg-[#F2EFE9]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-xs font-semibold text-[#1A1B1E] hover:bg-[#F2EFE9] dark:border-white/15 dark:bg-[#1A1C21] dark:text-[#F4F2ED] dark:hover:bg-[#24272E]"
           >
             <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
             Reintentar análisis
@@ -198,7 +245,7 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
           <button
             type="button"
             onClick={handleArchiveToggle}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-xs font-semibold text-[#52565E] hover:bg-[#F2EFE9] hover:text-[#1A1B1E]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-xs font-semibold text-[#52565E] hover:bg-[#F2EFE9] hover:text-[#1A1B1E] dark:border-white/15 dark:bg-[#1A1C21] dark:text-[#A1A7B3] dark:hover:bg-[#24272E] dark:hover:text-[#F4F2ED]"
           >
             <Archive className="h-3.5 w-3.5" aria-hidden="true" />
             {recurso.archivado ? 'Desarchivar' : 'Archivar'}
@@ -207,16 +254,51 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
       </div>
 
       {feedback && (
-        <div role="status" className="mb-4 rounded-xl bg-[#ECFDF5] px-4 py-2.5 text-xs font-semibold text-[#166534]">
+        <div
+          role="status"
+          className="mb-4 rounded-xl bg-[#ECFDF5] px-4 py-2.5 text-xs font-semibold text-[#166534] dark:bg-[#052E16] dark:text-[#86EFAC]"
+        >
           {feedback}
         </div>
       )}
 
+      {/* Explicit status banner when audiovisual analysis has NOT completed */}
+      {isPendingAnalysis && (
+        <div
+          role="status"
+          className="mb-4 flex items-start gap-2.5 rounded-2xl border border-[#D97706]/25 bg-[#FEF3C7] p-4 text-xs text-[#92400E] dark:border-[#FBBF24]/25 dark:bg-[#451A03] dark:text-[#FDE68A]"
+        >
+          <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">Enlace recibido · análisis audiovisual pendiente</p>
+            <p className="mt-0.5">
+              El enlace está seguro en tu biblioteca, pero el video y el audio todavía no fueron analizados por completo en el servidor.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {isFailedAnalysis && (
+        <div
+          role="alert"
+          className="mb-4 flex items-start gap-2.5 rounded-2xl border border-[#991B1B]/25 bg-[#FEF2F2] p-4 text-xs text-[#991B1B] dark:border-[#F87171]/25 dark:bg-[#450A0A] dark:text-[#FECACA]"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">Fallo recuperable en el análisis</p>
+            <p className="mt-0.5">
+              {recurso.error_publico ||
+                'Conservamos tu enlace original sin pérdida de datos. Podés reintentar el análisis cuando quieras.'}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Main Resource Sheet */}
-      <article className="overflow-hidden rounded-3xl border border-[#1A1B1E]/10 bg-white">
+      <article className="overflow-hidden rounded-3xl border border-[#1A1B1E]/10 bg-white dark:border-white/10 dark:bg-[#1A1C21]">
         <div className="grid grid-cols-1 md:grid-cols-12">
           {/* Media column */}
-          <div className="md:col-span-5 bg-[#EFECE5]">
+          <div className="md:col-span-5 bg-[#EFECE5] dark:bg-[#24272E]">
             {recurso.video_url ? (
               <video
                 src={recurso.video_url}
@@ -240,12 +322,22 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
           {/* Core Summary Column */}
           <div className="flex flex-col justify-between p-6 md:col-span-7 md:p-7">
             <div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#52565E]">
-                <span className="font-semibold text-[#1D4ED8]">{recurso.tema}</span>
-                {recurso.subtema && (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#52565E] dark:text-[#A1A7B3]">
+                {recurso.categorias && recurso.categorias.length > 0 ? (
+                  <span className="font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+                    {recurso.categorias.map((c) => c.nombre).join(' / ')}
+                  </span>
+                ) : (
                   <>
-                    <span aria-hidden="true">/</span>
-                    <span>{recurso.subtema}</span>
+                    <span className="font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+                      {recurso.tema}
+                    </span>
+                    {recurso.subtema && (
+                      <>
+                        <span aria-hidden="true">/</span>
+                        <span>{recurso.subtema}</span>
+                      </>
+                    )}
                   </>
                 )}
                 {recurso.creador && (
@@ -256,23 +348,29 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
                 )}
               </div>
 
-              <h1 className="mt-2 font-display text-2xl font-bold leading-snug text-[#1A1B1E] sm:text-3xl">
+              <h1 className="mt-2 font-display text-2xl font-bold leading-snug text-[#1A1B1E] dark:text-[#F4F2ED] sm:text-3xl">
                 {recurso.titulo}
               </h1>
 
-              <p className="mt-3 text-sm leading-relaxed text-[#52565E]">
+              <p className="mt-3 text-sm leading-relaxed text-[#52565E] dark:text-[#A1A7B3]">
                 {recurso.resumen_completo || recurso.resumen_breve}
               </p>
 
+              {recurso.colecciones && recurso.colecciones.length > 0 && (
+                <p className="mt-3 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+                  Colecciones: {recurso.colecciones.map((c) => c.nombre).join(' · ')}
+                </p>
+              )}
+
               {recurso.etiquetas.length > 0 && (
-                <p className="mt-4 text-xs font-medium text-[#52565E]">
+                <p className="mt-3 text-xs font-medium text-[#52565E] dark:text-[#A1A7B3]">
                   {recurso.etiquetas.map((t) => `#${t}`).join(' · ')}
                 </p>
               )}
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#1A1B1E]/8 pt-4">
-              <div className="text-xs text-[#52565E] space-y-0.5 tabular-nums">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#1A1B1E]/8 pt-4 dark:border-white/10">
+              <div className="space-y-0.5 text-xs tabular-nums text-[#52565E] dark:text-[#A1A7B3]">
                 <p>Incorporado: {formatFullDate(recurso.created_at)}</p>
                 {recurso.fecha_contenido && (
                   <p>Fecha del contenido: {formatFullDate(recurso.fecha_contenido)}</p>
@@ -283,7 +381,7 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
                 href={recurso.url_original}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1E40AF]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#1A1B1E]/15 bg-[#FAF8F4] px-4 py-2 text-xs font-semibold text-[#1A1B1E] transition-colors hover:bg-[#F2EFE9] dark:border-white/15 dark:bg-[#24272E] dark:text-[#F4F2ED] dark:hover:bg-[#2F333C]"
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 Abrir fuente original
@@ -296,24 +394,24 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
         {editing && (
           <form
             onSubmit={handleSaveEdit}
-            className="border-t border-[#1A1B1E]/10 bg-[#FAF8F4] p-6 space-y-4"
+            className="space-y-4 border-t border-[#1A1B1E]/10 bg-[#FAF8F4] p-6 dark:border-white/10 dark:bg-[#121316]"
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-semibold text-[#1A1B1E]">
-                Editar ficha
+              <h2 className="font-display text-lg font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]">
+                Editar ficha y organización
               </h2>
               <button
                 type="button"
                 onClick={() => setEditing(false)}
                 aria-label="Cerrar edición"
-                className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-[#52565E] hover:bg-white"
+                className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-[#52565E] hover:bg-white dark:text-[#A1A7B3] dark:hover:bg-[#1A1C21]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
             <div>
-              <label htmlFor="edit-titulo" className="block text-xs font-semibold text-[#1A1B1E]">
+              <label htmlFor="edit-titulo" className="block text-xs font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]">
                 Título
               </label>
               <input
@@ -322,14 +420,14 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
                 required
                 value={editTitulo}
                 onChange={(e) => setEditTitulo(e.target.value)}
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-sm"
+                className="mt-1 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-sm text-[#1A1B1E] dark:border-white/15 dark:bg-[#1A1C21] dark:text-[#F4F2ED]"
               />
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="edit-tema" className="block text-xs font-semibold text-[#1A1B1E]">
-                  Tema
+                <label htmlFor="edit-tema" className="block text-xs font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]">
+                  Categoría principal / Tema
                 </label>
                 <input
                   id="edit-tema"
@@ -337,25 +435,102 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
                   required
                   value={editTema}
                   onChange={(e) => setEditTema(e.target.value)}
-                  className="mt-1 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-sm"
+                  className="mt-1 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-sm text-[#1A1B1E] dark:border-white/15 dark:bg-[#1A1C21] dark:text-[#F4F2ED]"
                 />
               </div>
               <div>
-                <label htmlFor="edit-subtema" className="block text-xs font-semibold text-[#1A1B1E]">
-                  Subtema
+                <label htmlFor="edit-subtema" className="block text-xs font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]">
+                  Subcategoría / Subtema
                 </label>
                 <input
                   id="edit-subtema"
                   type="text"
                   value={editSubtema}
                   onChange={(e) => setEditSubtema(e.target.value)}
-                  className="mt-1 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-sm"
+                  className="mt-1 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-sm text-[#1A1B1E] dark:border-white/15 dark:bg-[#1A1C21] dark:text-[#F4F2ED]"
                 />
               </div>
             </div>
 
+            {allCategorias.length > 0 && (
+              <div>
+                <p className="text-xs font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]">
+                  Categorías asignadas (podés elegir varias)
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {allCategorias.map((cat) => {
+                    const active = selectedCatIds.includes(cat.id);
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() =>
+                          setSelectedCatIds((prev) =>
+                            active ? prev.filter((id) => id !== cat.id) : [...prev, cat.id]
+                          )
+                        }
+                        className={`min-h-[36px] rounded-lg border px-3 text-xs font-medium ${
+                          active
+                            ? 'border-[#1D4ED8] bg-[#EFF4FF] text-[#1D4ED8] dark:border-[#60A5FA] dark:bg-[#1E3A8A]/40 dark:text-[#93C5FD]'
+                            : 'border-[#1A1B1E]/15 bg-white text-[#52565E] dark:border-white/15 dark:bg-[#1A1C21] dark:text-[#A1A7B3]'
+                        }`}
+                      >
+                        {cat.nombre}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <div>
-              <label htmlFor="edit-etiquetas" className="block text-xs font-semibold text-[#1A1B1E]">
+              <p className="text-xs font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]">
+                Colecciones o proyectos personales
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {allColecciones.map((col) => {
+                  const active = selectedColIds.includes(col.id);
+                  return (
+                    <button
+                      key={col.id}
+                      type="button"
+                      onClick={() =>
+                        setSelectedColIds((prev) =>
+                          active ? prev.filter((id) => id !== col.id) : [...prev, col.id]
+                        )
+                      }
+                      className={`min-h-[36px] rounded-lg border px-3 text-xs font-medium ${
+                        active
+                          ? 'border-[#1D4ED8] bg-[#EFF4FF] text-[#1D4ED8] dark:border-[#60A5FA] dark:bg-[#1E3A8A]/40 dark:text-[#93C5FD]'
+                          : 'border-[#1A1B1E]/15 bg-white text-[#52565E] dark:border-white/15 dark:bg-[#1A1C21] dark:text-[#A1A7B3]'
+                      }`}
+                    >
+                      {col.nombre}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  value={newColName}
+                  onChange={(e) => setNewColName(e.target.value)}
+                  placeholder="Nueva colección (ej. Reforma de casa)"
+                  className="min-h-[40px] flex-1 rounded-xl border border-[#1A1B1E]/15 bg-white px-3 text-xs text-[#1A1B1E] dark:border-white/15 dark:bg-[#1A1C21] dark:text-[#F4F2ED]"
+                />
+                <button
+                  type="button"
+                  onClick={handleCreateCollectionInline}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#1A1B1E]/15 bg-white px-3 text-xs font-semibold text-[#1D4ED8] dark:border-white/15 dark:bg-[#1A1C21] dark:text-[#60A5FA]"
+                >
+                  <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Agregar
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="edit-etiquetas" className="block text-xs font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]">
                 Etiquetas (separadas por coma)
               </label>
               <input
@@ -363,7 +538,7 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
                 type="text"
                 value={editEtiquetas}
                 onChange={(e) => setEditEtiquetas(e.target.value)}
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-sm"
+                className="mt-1 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-white px-3.5 text-sm text-[#1A1B1E] dark:border-white/15 dark:bg-[#1A1C21] dark:text-[#F4F2ED]"
               />
             </div>
 
@@ -371,7 +546,7 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
               <button
                 type="button"
                 onClick={() => setEditing(false)}
-                className="min-h-[44px] rounded-xl border border-[#1A1B1E]/15 bg-white px-4 text-xs font-semibold text-[#1A1B1E]"
+                className="min-h-[44px] rounded-xl border border-[#1A1B1E]/15 bg-white px-4 text-xs font-semibold text-[#1A1B1E] dark:border-white/15 dark:bg-[#1A1C21] dark:text-[#F4F2ED]"
               >
                 Cancelar
               </button>
@@ -388,11 +563,13 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
         )}
 
         {/* Structured Knowledge Sections */}
-        <div className="divide-y divide-[#1A1B1E]/8 border-t border-[#1A1B1E]/8">
+        <div className="divide-y divide-[#1A1B1E]/8 border-t border-[#1A1B1E]/8 dark:divide-white/10 dark:border-white/10">
           {recurso.idea_principal && (
             <section className="p-6 md:px-7">
-              <h2 className="text-xs font-semibold text-[#1D4ED8]">Idea principal</h2>
-              <p className="mt-2 font-display text-lg font-semibold leading-snug text-[#1A1B1E]">
+              <h2 className="text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+                Idea principal
+              </h2>
+              <p className="mt-2 font-display text-lg font-semibold leading-snug text-[#1A1B1E] dark:text-[#F4F2ED]">
                 {recurso.idea_principal}
               </p>
             </section>
@@ -400,11 +577,16 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
 
           {recurso.puntos_importantes.length > 0 && (
             <section className="p-6 md:px-7">
-              <h2 className="text-xs font-semibold text-[#52565E]">Puntos importantes</h2>
-              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[#1A1B1E]">
+              <h2 className="text-xs font-semibold text-[#52565E] dark:text-[#A1A7B3]">
+                Puntos importantes
+              </h2>
+              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[#1A1B1E] dark:text-[#F4F2ED]">
                 {recurso.puntos_importantes.map((pt, idx) => (
                   <li key={idx} className="flex items-start gap-2.5">
-                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1D4ED8]" aria-hidden="true" />
+                    <span
+                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1D4ED8] dark:bg-[#60A5FA]"
+                      aria-hidden="true"
+                    />
                     <span>{pt}</span>
                   </li>
                 ))}
@@ -414,11 +596,16 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
 
           {recurso.aplicaciones_practicas.length > 0 && (
             <section className="p-6 md:px-7">
-              <h2 className="text-xs font-semibold text-[#52565E]">Aplicaciones prácticas</h2>
-              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[#1A1B1E]">
+              <h2 className="text-xs font-semibold text-[#52565E] dark:text-[#A1A7B3]">
+                Aplicaciones prácticas
+              </h2>
+              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[#1A1B1E] dark:text-[#F4F2ED]">
                 {recurso.aplicaciones_practicas.map((app, idx) => (
                   <li key={idx} className="flex items-start gap-2.5">
-                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#166534]" aria-hidden="true" />
+                    <span
+                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#166534] dark:bg-[#4ADE80]"
+                      aria-hidden="true"
+                    />
                     <span>{app}</span>
                   </li>
                 ))}
@@ -426,14 +613,15 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
             </section>
           )}
 
-          {(recurso.herramientas_mencionadas.length > 0 || recurso.personas_mencionadas.length > 0) && (
+          {(recurso.herramientas_mencionadas.length > 0 ||
+            recurso.personas_mencionadas.length > 0) && (
             <section className="grid grid-cols-1 gap-6 p-6 sm:grid-cols-2 md:px-7">
               {recurso.herramientas_mencionadas.length > 0 && (
                 <div>
-                  <h2 className="text-xs font-semibold text-[#52565E]">
-                    Herramientas y productos mencionados
+                  <h2 className="text-xs font-semibold text-[#52565E] dark:text-[#A1A7B3]">
+                    Elementos y herramientas mencionados
                   </h2>
-                  <p className="mt-2 text-sm font-medium text-[#1A1B1E]">
+                  <p className="mt-2 text-sm font-medium text-[#1A1B1E] dark:text-[#F4F2ED]">
                     {recurso.herramientas_mencionadas.join(' · ')}
                   </p>
                 </div>
@@ -441,8 +629,10 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
 
               {recurso.personas_mencionadas.length > 0 && (
                 <div>
-                  <h2 className="text-xs font-semibold text-[#52565E]">Personas mencionadas</h2>
-                  <p className="mt-2 text-sm font-medium text-[#1A1B1E]">
+                  <h2 className="text-xs font-semibold text-[#52565E] dark:text-[#A1A7B3]">
+                    Personas mencionadas
+                  </h2>
+                  <p className="mt-2 text-sm font-medium text-[#1A1B1E] dark:text-[#F4F2ED]">
                     {recurso.personas_mencionadas.join(' · ')}
                   </p>
                 </div>
@@ -452,8 +642,10 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
 
           {recurso.transcripcion && (
             <section className="p-6 md:px-7">
-              <h2 className="text-xs font-semibold text-[#52565E]">Transcripción</h2>
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#52565E]">
+              <h2 className="text-xs font-semibold text-[#52565E] dark:text-[#A1A7B3]">
+                Transcripción
+              </h2>
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#52565E] dark:text-[#A1A7B3]">
                 {recurso.transcripcion}
               </p>
             </section>
@@ -464,7 +656,7 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
       {/* Related Resources */}
       {relacionados.length > 0 && (
         <section className="mt-10">
-          <h2 className="font-display text-xl font-bold text-[#1A1B1E]">
+          <h2 className="font-display text-xl font-bold text-[#1A1B1E] dark:text-[#F4F2ED]">
             Recursos relacionados
           </h2>
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -473,15 +665,17 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
                 key={rel.id}
                 type="button"
                 onClick={() => onNavigate(`/recursos/${rel.id}`)}
-                className="flex flex-col justify-between rounded-2xl border border-[#1A1B1E]/10 bg-white p-4 text-left transition-shadow hover:shadow-md"
+                className="flex flex-col justify-between rounded-2xl border border-[#1A1B1E]/10 bg-white p-4 text-left transition-shadow hover:shadow-md dark:border-white/10 dark:bg-[#1A1C21]"
               >
                 <div>
-                  <span className="text-xs font-semibold text-[#1D4ED8]">{rel.tema}</span>
-                  <p className="mt-1 font-display text-base font-semibold text-[#1A1B1E]">
+                  <span className="text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+                    {rel.tema}
+                  </span>
+                  <p className="mt-1 font-display text-base font-semibold text-[#1A1B1E] dark:text-[#F4F2ED]">
                     {rel.titulo}
                   </p>
                 </div>
-                <span className="mt-3 text-xs font-medium text-[#52565E]">
+                <span className="mt-3 text-xs font-medium text-[#52565E] dark:text-[#A1A7B3]">
                   Ver recurso →
                 </span>
               </button>

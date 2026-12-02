@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Fraunces", Georgia, serif;
@@ -16,6 +17,19 @@
     --accent-cobalt: #1D4ED8;
     --accent-cobalt-hover: #1E40AF;
     --border-hairline: rgba(26, 27, 30, 0.09);
+    color-scheme: light;
+  }
+
+  html.dark {
+    --bg-canvas: #121316;
+    --bg-surface: #1A1C21;
+    --bg-subtle: #24272E;
+    --text-ink: #F4F2ED;
+    --text-muted: #A1A7B3;
+    --accent-cobalt: #60A5FA;
+    --accent-cobalt-hover: #3B82F6;
+    --border-hairline: rgba(255, 255, 255, 0.1);
+    color-scheme: dark;
   }
 
   html {

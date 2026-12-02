@@ -55,9 +55,17 @@ registerRoute(
   )
 );
 
+function buildAbsoluteRedirectUrl(pathname: string, params?: URLSearchParams): string {
+  const url = new URL(pathname, self.location.origin);
+  if (params) {
+    url.search = params.toString();
+  }
+  return url.toString();
+}
+
 // Web Share Target POST /share-target handler:
-// Online: forwards directly to Express backend so session cookie creates durable ingestion & 303 redirect.
-// Offline: reads formData and redirects cleanly to /recibir with parameters for local queueing.
+// Online: forwards directly to backend so session cookie creates durable ingestion & 303 redirect.
+// Offline: reads formData and builds a valid absolute 303 redirect URL to /recibir for local queueing.
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method === 'POST' && url.pathname === '/share-target') {
@@ -77,9 +85,10 @@ self.addEventListener('fetch', (event) => {
             if (text) params.set('text', text);
             if (sharedUrl) params.set('url', sharedUrl);
             params.set('queued', '1');
-            return Response.redirect(`/recibir?${params.toString()}`, 303);
+            return Response.redirect(buildAbsoluteRedirectUrl('/recibir', params), 303);
           } catch {
-            return Response.redirect('/recibir?queued=1', 303);
+            const params = new URLSearchParams({ queued: '1' });
+            return Response.redirect(buildAbsoluteRedirectUrl('/recibir', params), 303);
           }
         }
       })()
