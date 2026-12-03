@@ -270,8 +270,8 @@
     "semantic_hash": ""
   },
   "src/pages/OnboardingPage.tsx": {
-    "mtime": 1796249970.9839525,
-    "ast_hash": "e55f307eb373792d407624a9c1df357c",
+    "mtime": 1796332481.2693336,
+    "ast_hash": "ea9398ad8b8d817c7a6787533377f462",
     "semantic_hash": ""
   },
   "src/pages/ProfileAndLegalPages.tsx": {
@@ -502,6 +502,11 @@
   "docs/PUBLICACION.md": {
     "mtime": 1796253596.1806102,
     "ast_hash": "acd920ba1f309fe2ecaba66df3e36abf",
+    "semantic_hash": ""
+  },
+  "docs/INCIDENTE-ACCESO-20261203.md": {
+    "mtime": 1796332598.6269903,
+    "ast_hash": "8e3094484b0efb2909eeb59bf310c27b",
     "semantic_hash": ""
   }
 }

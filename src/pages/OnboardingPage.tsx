@@ -62,9 +62,12 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
   };
 
   const handleContinue = async () => {
+    setError(null);
     setLoading(true);
     try {
       await onFinishOnboarding();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No pudimos terminar de preparar tu biblioteca. Probá nuevamente.');
     } finally {
       setLoading(false);
     }
@@ -196,7 +199,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                   minLength={mode === 'register' ? 8 : 1}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder={mode === 'register' ? 'Mínimo 8 caracteres' : 'Tu contraseña'}
                   className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-[#FAF8F4] px-3.5 text-sm text-[#1A1B1E] focus:border-[#1D4ED8] focus:outline-none dark:border-white/15 dark:bg-[#121316] dark:text-[#F4F2ED] dark:focus:border-[#60A5FA]"
                 />
               </div>
@@ -294,6 +297,15 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                 </div>
               </li>
             </ol>
+
+            {error && (
+              <p
+                role="alert"
+                className="mt-6 rounded-xl bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B] dark:bg-[#450A0A] dark:text-[#FECACA]"
+              >
+                {error}
+              </p>
+            )}
 
             <button
               type="button"
