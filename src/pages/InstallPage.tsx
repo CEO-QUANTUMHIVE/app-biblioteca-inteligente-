@@ -12,6 +12,7 @@ import {
 import { apiClient } from '../services/apiClient';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { ThemeToggleButton } from '../components/ThemeToggleButton';
+import { ActualizarAppButton } from '../components/ActualizarAppButton';
 
 interface InstallPageProps {
   isAuthenticated: boolean;
@@ -120,6 +121,8 @@ export const InstallPage: React.FC<InstallPageProps> = ({
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#52565E] dark:text-[#A1A7B3] sm:text-lg">
               Compartí cualquier reel con Biblioteca Inteligente. La IA lo analiza, lo resume y lo guarda para que puedas encontrarlo cuando lo necesites.
             </p>
+
+            <ActualizarAppButton className="mt-5" />
 
             {isInstalled ? (
               <div className="mt-8 rounded-2xl border border-[#166534]/20 bg-white p-5 dark:border-[#4ADE80]/25 dark:bg-[#1A1C21]">

@@ -14,6 +14,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
+    "grafo:actualizar": "graphify update . --no-cluster",
+    "verificar:cambios": "npm run lint && npm test && npm run grafo:actualizar",
     "test": "node scripts/ejecutar-pruebas.mjs",
     "db:migrar": "tsx migraciones/aplicar.ts",
     "entorno": "tsx scripts/preparar-entorno.ts",

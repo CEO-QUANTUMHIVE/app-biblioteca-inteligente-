@@ -14,6 +14,7 @@ import { apiClient } from '../services/apiClient';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import type { Recurso, UserProfile } from '../shared/types';
 import { ThemeToggleButton } from '../components/ThemeToggleButton';
+import { ActualizarAppButton } from '../components/ActualizarAppButton';
 
 interface ProfilePageProps {
   user: UserProfile;
@@ -97,6 +98,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         </div>
         <ThemeToggleButton />
       </div>
+
+      <ActualizarAppButton />
 
       {/* Account & Isolation Card */}
       <section className="rounded-3xl border border-[#1A1B1E]/10 bg-white p-6 dark:border-white/10 dark:bg-[#1A1C21]">

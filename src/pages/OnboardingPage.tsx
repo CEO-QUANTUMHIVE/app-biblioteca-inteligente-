@@ -4,6 +4,7 @@ import { apiClient } from '../services/apiClient';
 import { getPendingShare } from '../services/pendingShare';
 import type { UserProfile } from '../shared/types';
 import { ThemeToggleButton } from '../components/ThemeToggleButton';
+import { ActualizarAppButton } from '../components/ActualizarAppButton';
 
 interface OnboardingPageProps {
   user: UserProfile | null;
@@ -91,6 +92,8 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
             </button>
           </div>
         </div>
+
+        <ActualizarAppButton className="mb-5" />
 
         {pendingShare && (
           <div

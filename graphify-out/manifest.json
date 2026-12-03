@@ -110,8 +110,8 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1796250120.4228058,
-    "ast_hash": "37008c19302bc8e7d03cace9df99cb88",
+    "mtime": 1796338244.4501045,
+    "ast_hash": "cd8f6a4037abf37f28c971ba09e44dea",
     "semantic_hash": ""
   },
   "publicacion/entrada.ts": {
@@ -125,8 +125,8 @@
     "semantic_hash": ""
   },
   "scripts/compilar-publicacion.ts": {
-    "mtime": 1796250435.7626247,
-    "ast_hash": "2862d5eb23afa966306fb8fc3fa57f45",
+    "mtime": 1796337869.2208889,
+    "ast_hash": "815a5604f9ddafe388063f1c8cd264b0",
     "semantic_hash": ""
   },
   "scripts/conectar-freellmapi.ts": {
@@ -155,8 +155,8 @@
     "semantic_hash": ""
   },
   "scripts/probar-actualizacion-pwa.ts": {
-    "mtime": 1796239867.709162,
-    "ast_hash": "b766c1af16ab7d629ece6979213f9eb1",
+    "mtime": 1796338362.781304,
+    "ast_hash": "b070744502241afc51bc38d8080437d0",
     "semantic_hash": ""
   },
   "scripts/probar-interfaz.ts": {
@@ -250,8 +250,8 @@
     "semantic_hash": ""
   },
   "src/main.tsx": {
-    "mtime": 1796192643.1542213,
-    "ast_hash": "68d7c805d879ff0fe35dbed6962220f3",
+    "mtime": 1796337866.8884637,
+    "ast_hash": "4e1cf54a0610dac1b490a194b05dbc37",
     "semantic_hash": ""
   },
   "src/pages/AssistantPage.tsx": {
@@ -260,8 +260,8 @@
     "semantic_hash": ""
   },
   "src/pages/InstallPage.tsx": {
-    "mtime": 1796193022.2239773,
-    "ast_hash": "2db79744019a101f95046b626962117f",
+    "mtime": 1796337294.6909883,
+    "ast_hash": "bcac395192bcb7c07bf3a876459a349b",
     "semantic_hash": ""
   },
   "src/pages/LibraryPage.tsx": {
@@ -270,13 +270,13 @@
     "semantic_hash": ""
   },
   "src/pages/OnboardingPage.tsx": {
-    "mtime": 1796332481.2693336,
-    "ast_hash": "ea9398ad8b8d817c7a6787533377f462",
+    "mtime": 1796337293.356665,
+    "ast_hash": "0cec2d83f28bc3cf0eb80bc7b4c248e1",
     "semantic_hash": ""
   },
   "src/pages/ProfileAndLegalPages.tsx": {
-    "mtime": 1796193022.2289753,
-    "ast_hash": "a50effe5b82add19b850a675fa68f71d",
+    "mtime": 1796337296.0353775,
+    "ast_hash": "bbcc0435446120f45688742a86e95948",
     "semantic_hash": ""
   },
   "src/pages/ReceivePage.tsx": {
@@ -390,13 +390,13 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796253594.7295587,
-    "ast_hash": "dddf3d9b05712635956699bd239f25e3",
+    "mtime": 1796338250.4326766,
+    "ast_hash": "b1dc740d13edf3c714559ea0b37a3159",
     "semantic_hash": ""
   },
   "docs/ACTUALIZACION-PWA.md": {
-    "mtime": 1796239925.074355,
-    "ast_hash": "159841d165c1b89f3aa1619566423bc4",
+    "mtime": 1796338248.481434,
+    "ast_hash": "52f4d9465ace204083a1e94da54e953c",
     "semantic_hash": ""
   },
   "docs/ALIBABA.md": {
@@ -507,6 +507,31 @@
   "docs/INCIDENTE-ACCESO-20261203.md": {
     "mtime": 1796332598.6269903,
     "ast_hash": "8e3094484b0efb2909eeb59bf310c27b",
+    "semantic_hash": ""
+  },
+  "src/components/ActualizarAppButton.tsx": {
+    "mtime": 1796337291.9127443,
+    "ast_hash": "43d4ba3e6ff875b981bb504a717d2bb1",
+    "semantic_hash": ""
+  },
+  "src/services/actualizacionApp.test.ts": {
+    "mtime": 1796337892.060439,
+    "ast_hash": "642d73e21694be140d67a40c41472e95",
+    "semantic_hash": ""
+  },
+  "src/services/actualizacionApp.ts": {
+    "mtime": 1796337889.7459302,
+    "ast_hash": "bd298a757416b93590c9f5d3a5b35a4c",
+    "semantic_hash": ""
+  },
+  "docs/FEDERACION-QUANTUMHIVE.md": {
+    "mtime": 1796338449.4120555,
+    "ast_hash": "60237d1bff264494a7f66c8ff077883f",
+    "semantic_hash": ""
+  },
+  "AGENTS.md": {
+    "mtime": 1796338451.0731282,
+    "ast_hash": "7cb9ae38c3904fda130455712611b5f6",
     "semantic_hash": ""
   }
 }

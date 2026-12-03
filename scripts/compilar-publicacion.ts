@@ -10,6 +10,7 @@ import configuracion from '../cloudflare.config';
 cargarEntorno({ path: ['.env.local', '.env'], quiet: true });
 const raiz = process.cwd();
 const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
+process.env.VITE_APP_COMMIT = commit;
 process.env.VITE_API_BASE_URL = '';
 process.env.VITE_DEMO_MODE = 'false';
 process.env.VITE_NEON_AUTH_URL = process.env.NEON_AUTH_BASE_URL || process.env.VITE_NEON_AUTH_URL;

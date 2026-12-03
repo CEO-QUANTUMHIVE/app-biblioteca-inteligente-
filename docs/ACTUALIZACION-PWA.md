@@ -3,8 +3,17 @@
 La app conserva `id: /`, `start_url: /` y `scope: /` en el manifest.
 `registerSW` registra el Service Worker y el plugin usa `autoUpdate`;
 `skipWaiting()` y `clientsClaim()` activan la revisión nueva. El cliente del
-plugin recarga la app al activarse una actualización. No requiere otro botón
-de instalación ni un cambio visual.
+plugin y el botón manual comparten una guarda de recarga para abrir una
+sola vez la revisión activada. Conserva la instalación y su identificador.
+
+El botón **Actualizar app** está disponible sin iniciar sesión, en la
+portada de instalación y en Perfil. Consulta `/version.json` sin caché y
+solicita `registration.update()` sobre el registro existente. El commit
+compilado se inyecta como `VITE_APP_COMMIT` en `build:publicacion`.
+Una versión publicada diferente no basta para afirmar éxito: la revisión
+nueva debe estar activada y controlando la página antes de recargar.
+Sin conexión o ante un fallo muestra un aviso y permite reintentar.
+No borra cookies, almacenamiento local, enlaces ni la cola pendiente.
 
 Al volver a primer plano o recuperar conexión, el proveedor PWA solicita
 `registration.update()`, como máximo una vez por minuto. Una sesión visible
@@ -41,7 +50,29 @@ Después de publicar, cerrar y volver a abrir la app con conexión permite al
 navegador buscar la nueva revisión. No se debe prometer un plazo exacto de
 actualización: el sistema operativo y el navegador controlan ese proceso.
 
-## Verificación ejecutada
+## Verificación del botón — 3 de diciembre de 2026
+
+`npm test` aprobó **60/60** comprobaciones; `npm run lint` terminó con
+código 0. El motor tiene once pruebas específicas de activación, doble
+clic, pérdida de conexión, errores de metadata, timeout y retiro de listeners.
+
+`node --import tsx scripts/probar-actualizacion-pwa.ts` aprobó **6/6**
+comprobaciones en Chrome con dos compilaciones de producción diferentes:
+
+1. Service Worker registrado y controlando la página.
+2. Botón con versión vigente: informa que está actualizada sin recargar.
+3. API privada fuera de caché y rechazada sin red.
+4. Navegación interna sin conexión mediante el HTML revisionado.
+5. Botón sin conexión: aviso y reintento, sin recarga.
+6. Botón con segunda versión: activación y una sola recarga; se conservan
+   ruta y parámetros, enlace en sessionStorage, cola en localStorage,
+   tema y cookie HttpOnly de prueba. Después reconoce la versión nueva.
+
+No se crearon cuentas ni se invocaron modelos. La cookie es de prueba y
+no certifica una sesión de Neon en el teléfono. La prueba no sustituye la
+aceptación en un Android físico ni permite actualizar otro origen.
+
+## Verificación histórica
 
 El 2 de diciembre de 2026, `npm run lint` finalizó con código 0.
 `node --import tsx scripts/probar-actualizacion-pwa.ts` aprobó **4/4**

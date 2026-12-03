@@ -10,6 +10,9 @@ memoria; las credenciales de base, almacenamiento y proveedores no se compilan
 en el frontend.
 
 El frontend está publicado en `https://biblioteca.quantumhive.com.ar`.
+El botón **Actualizar app**, visible en acceso, instalación y Perfil,
+comprueba y aplica una versión nueva conservando el almacenamiento y la
+misma instalación. Ver [actualizaciones](docs/ACTUALIZACION-PWA.md).
 El registro y el ingreso usan `/api/neon-auth/*` bajo ese mismo dominio,
 con cookies seguras propias; Neon sigue administrando las identidades.
 La contraseña de registro requiere al menos ocho caracteres. El perfil
@@ -66,6 +69,11 @@ PWA ni cambia el DNS del dominio.
   de comprobarse en un teléfono real.
 
 Evidencia, comandos y límites: [verificación Neon](docs/VERIFICACION-NEON.md).
+Contexto federado y límites de integración: [QuantumHive](docs/FEDERACION-QUANTUMHIVE.md).
+Después de cambiar el código, `npm run verificar:cambios` ejecuta tipos,
+pruebas y actualización del grafo local. `npm run grafo:actualizar` actualiza
+únicamente el mapa AST de código sin invocar modelos; no publica memoria
+ni sustituye el registro central de QuantumCore.
 Servicios y selección de modelos: [IA y almacenamiento](docs/SERVICIOS-IA.md).
 Las migraciones son aditivas y llevan un procedimiento de retroceso que
 conserva los datos. Los registros creados por las pruebas no se eliminan.
