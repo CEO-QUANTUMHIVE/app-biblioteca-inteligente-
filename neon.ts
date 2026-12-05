@@ -16,7 +16,7 @@ export default defineConfig({
       source: "./backend/api.ts",
       env: {
         URL_APLICACION: "https://biblioteca.quantumhive.com.ar",
-        ORIGENES_PERMITIDOS: "https://biblioteca.quantumhive.com.ar,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173",
+        ORIGENES_PERMITIDOS: "https://biblioteca.quantumhive.com.ar,https://app-biblioteca-inteligente.sergiopalomba05.workers.dev,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173",
         BIBLIOTECA_BUCKET: "uploads",
         NEON_REALTIME_URL: { value: process.env.NEON_REALTIME_URL, required: true },
         NEON_REALTIME_SECRET: { value: process.env.NEON_REALTIME_SECRET, required: true },
@@ -33,12 +33,20 @@ export default defineConfig({
         ALIBABA_BASE_URL: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
         ALIBABA_SOLO_CUOTA_GRATUITA_CONFIRMADO: { value: process.env.ALIBABA_SOLO_CUOTA_GRATUITA_CONFIRMADO || "false", required: true },
         ALIBABA_MODELOS_CUOTA_GRATUITA: { value: process.env.ALIBABA_MODELOS_CUOTA_GRATUITA, required: false, onUndefined: "skip" },
+        ALIBABA_CUOTA_VENCE_EN: { value: process.env.ALIBABA_CUOTA_VENCE_EN, required: proveedor === "alibaba" },
+        PROCESAMIENTO_AUTOMATICO: { value: process.env.PROCESAMIENTO_AUTOMATICO || "false", required: true },
       },
     },
   },
   buckets: {
     // "private" is the default; use "public_read" for anonymous reads
     uploads: { access: "private" },
+  },
+  triggers: {
+    "procesar-ingestas": {
+      type: "schedule", function: "biblioteca", functionPath: "/interno/procesar",
+      cron: "*/15 * * * *", enabled: true,
+    },
   },
   // Branch policy: per-branch tuning
   branch: (branch) => {

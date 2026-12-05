@@ -4,15 +4,18 @@ import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { autenticar, type EntornoBiblioteca } from './autenticacion';
 import { asegurarPerfil, crearRutasDominio, obtenerIngesta, reclamarIngesta, guardarAnalisisIngesta, fallarIngesta } from './dominio';
-import { crearSubidaVideo, firmarLecturaVideo, comprobarVideo, analizarVideoAlmacenado, responderAsistente, listarModelosDisponibles, ErrorServicio } from './servicios';
+import { crearSubidaVideo, firmarLecturaVideo, comprobarVideo, prepararVideoParaAnalisis, analizarVideoAlmacenado, responderAsistente, listarModelosDisponibles, ErrorServicio } from './servicios';
 import { obtenerConsultaIngestas } from './tiempo-real';
 import { conCupoIA } from './cupos';
 import { ErrorAlibaba } from './alibaba';
 import { reenviarAuth } from './proxy-auth';
+import { parseTriggerDelivery } from '@neon/functions/triggers';
+import { despertarProcesador, procesarEnCola } from './ejecutor';
+import { rateLimitGlobal, rateLimitAuth, rateLimitSubida, rateLimitAnalisis } from './rate-limit';
 
 const aplicacion = new Hono<EntornoBiblioteca>();
 const origenes = new Set((process.env.ORIGENES_PERMITIDOS ||
-  'https://biblioteca.quantumhive.com.ar,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173').split(',').map((valor) => valor.trim()));
+  'https://biblioteca.quantumhive.com.ar,https://app-biblioteca-inteligente.sergiopalomba05.workers.dev,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173').split(',').map((valor) => valor.trim()));
 aplicacion.use('*', cors({
   origin: (origen) => origenes.has(origen) ? origen : undefined,
   credentials: true,
@@ -26,8 +29,39 @@ aplicacion.use('*', async (contexto, siguiente) => {
   contexto.header('X-Content-Type-Options', 'nosniff');
   await siguiente();
 });
-aplicacion.get('/api/salud', (contexto) => contexto.json({ servicio: 'biblioteca', estado: 'disponible' }));
+aplicacion.use('*', rateLimitGlobal);
+aplicacion.use('/api/neon-auth/*', rateLimitAuth);
+aplicacion.get('/api/salud', (contexto) => contexto.json({ servicio: 'biblioteca', estado: 'disponible', pipeline:'omni-inline-v1' }));
+
+// Asset Links para TWA (sin autenticar, sin rate limit agresivo)
+aplicacion.get('/.well-known/assetlinks.json', (contexto) => {
+  const assetLinks = [{
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: { namespace: 'web', site: 'https://biblioteca.quantumhive.com.ar' }
+  }];
+  return contexto.json(assetLinks, 200, { 'Content-Type': 'application/json' });
+});
 aplicacion.all('/api/neon-auth/*', (contexto) => reenviarAuth(contexto.req.raw));
+
+// La primera versión es gratuita. Estas rutas no acceden a Stripe ni a la
+// base de suscripciones hasta que se implemente la capa de pago.
+for (const ruta of ['/api/stripe/webhook', '/api/suscripcion/*']) {
+  aplicacion.all(ruta, (contexto) => contexto.json({
+    error: 'Los pagos todavía no están habilitados. Podés usar la versión gratuita.',
+    code: 'PAGOS_NO_HABILITADOS',
+  }, 503));
+}
+
+// El proxy de Functions quita x-neon-* enviados por visitantes. Sólo el
+// disparador de Neon puede entregar el encabezado validado por este parser.
+aplicacion.post('/interno/procesar', async (contexto) => {
+  const entrega = await parseTriggerDelivery(contexto.req.raw);
+  if (!entrega.ok) return contexto.json({error:'Invocación de procesamiento no autorizada.'}, 401);
+  if (entrega.invocation.type !== 'schedule' || entrega.invocation.trigger.name !== 'procesar-ingestas') {
+    return contexto.json({error:'Disparador de procesamiento no permitido.'}, 403);
+  }
+  return contexto.json(await procesarEnCola());
+});
 
 // El POST del sistema Android no tiene JWT. Se conserva el enlace y la página
 // autenticada realiza la ingesta, incluso después del inicio de sesión.
@@ -50,20 +84,24 @@ aplicacion.delete('/api/auth/account', (contexto) => contexto.json({
   error: 'La eliminación de la cuenta todavía necesita integrar la baja de identidad y de archivos. No se eliminó ningún dato.',
 }, 501));
 aplicacion.post('/api/tiempo-real/ingestas', async (contexto) => contexto.json(await obtenerConsultaIngestas(contexto.get('usuario').id)));
-aplicacion.post('/api/archivos/subida', async (contexto) => {
+aplicacion.post('/api/archivos/subida', rateLimitSubida, async (contexto) => {
   const entrada = await contexto.req.json();
+  if (!entrada || typeof entrada !== 'object' || Array.isArray(entrada)) throw new HTTPException(400, {message:'Se esperaba una solicitud de subida.'});
   return contexto.json(await crearSubidaVideo(contexto.get('usuario').id, entrada));
 });
 aplicacion.get('/api/archivos/lectura', async (contexto) => contexto.json({
   url: await firmarLecturaVideo(contexto.get('usuario').id, contexto.req.query('clave') || ''),
 }));
 aplicacion.get('/api/ia/modelos', async (contexto) => contexto.json({ modelos: await listarModelosDisponibles() }));
-aplicacion.post('/api/ingestas/:id/video', async (contexto) => {
+aplicacion.post('/api/ingestas/:id/video', rateLimitAnalisis, async (contexto) => {
   const usuarioId = contexto.get('usuario').id;
   const ingestaId = contexto.req.param('id');
-  const { clave } = await contexto.req.json();
+  const entrada = await contexto.req.json();
+  if (!entrada || typeof entrada !== 'object' || typeof entrada.clave !== 'string') throw new HTTPException(400, {message:'Falta la referencia privada del video.'});
+  const { clave } = entrada;
   await obtenerIngesta(usuarioId, ingestaId);
   await comprobarVideo(usuarioId, clave);
+  await prepararVideoParaAnalisis(usuarioId, clave);
   const ingesta = await reclamarIngesta(usuarioId, ingestaId);
   try {
     const analisis = await conCupoIA(usuarioId, () => analizarVideoAlmacenado(usuarioId, clave));
@@ -74,8 +112,10 @@ aplicacion.post('/api/ingestas/:id/video', async (contexto) => {
     throw error;
   }
 });
-aplicacion.route('/', crearRutasDominio({ responderAsistente: (entrada, usuarioId) =>
-  conCupoIA(usuarioId, () => responderAsistente(entrada)).then((respuesta) => ({ ...respuesta, acciones_propuestas: [] as [] })),
+aplicacion.route('/', crearRutasDominio({
+  alEncolar: despertarProcesador,
+  responderAsistente: (entrada, usuarioId) =>
+    conCupoIA(usuarioId, () => responderAsistente(entrada)).then((respuesta) => ({ ...respuesta, acciones_propuestas: [] as [] })),
 }));
 aplicacion.notFound((contexto) => contexto.json({ error: 'No se encontró esa operación.' }, 404));
 aplicacion.onError((error, contexto) => {

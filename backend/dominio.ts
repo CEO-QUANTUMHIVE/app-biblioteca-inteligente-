@@ -10,7 +10,9 @@ import type { Categoria, ClasificacionIA, Ingesta, MensajeAsistente, Preferencia
 export interface UsuarioAutenticado { id: string; email: string; name?: string; nombre?: string }
 export type VariablesDominio = { usuario: UsuarioAutenticado };
 export interface OpcionesDominio {
+  alEncolar?: (usuarioId: string, ingestaId: string) => void;
   responderAsistente?: (entrada: { texto: string; recursos: Recurso[]; historial: Array<{ rol: 'user' | 'assistant'; texto: string }> }, usuarioId: string) => Promise<{ texto: string; referencias: ReferenciaBiblioteca[]; acciones_propuestas: never[] }>;
+  verificarLimiteAsistente?: (usuarioId: string) => Promise<void>;
 }
 
 const patronId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -110,11 +112,9 @@ export async function reclamarIngesta(usuarioId: string, id: string): Promise<In
     const actual = await cliente.query('SELECT estado,updated_at FROM biblioteca.ingestas WHERE usuario_id=$1 AND id=$2 FOR UPDATE', [usuarioId, validarId(id)]);
     if (!actual.rows[0]) throw new HTTPException(404, { message: 'Ingesta no encontrada.' });
     if (['guardado', 'duplicado'].includes(actual.rows[0].estado)) throw new HTTPException(409, { message: 'Esta ingesta ya terminó.' });
-    const activas = await cliente.query("SELECT count(*)::int AS cantidad FROM biblioteca.ingestas WHERE usuario_id=$1 AND estado IN ('analizando','clasificando') AND updated_at > now()-interval '15 minutes'", [usuarioId]);
+    const activas = await cliente.query("SELECT count(*)::int AS cantidad FROM biblioteca.ingestas WHERE usuario_id=$1 AND estado IN ('analizando','descargando','clasificando') AND coalesce(arrendamiento_vence_en,updated_at+interval '15 minutes')>now()", [usuarioId]);
     if (activas.rows[0].cantidad > 0) throw new HTTPException(429, { message: 'Ya hay un video analizándose en tu biblioteca.' });
-    const cuota = await cliente.query("SELECT count(*)::int AS cantidad FROM biblioteca.ingestas WHERE usuario_id=$1 AND estado='guardado' AND updated_at >= date_trunc('day',now())", [usuarioId]);
-    if (cuota.rows[0].cantidad >= 10) throw new HTTPException(429, { message: 'Llegaste al límite de 10 análisis diarios de este plan.' });
-    await cliente.query("UPDATE biblioteca.ingestas SET estado='analizando',progreso=50,error_publico=null,arrendamiento_id=$3,updated_at=now() WHERE usuario_id=$1 AND id=$2", [usuarioId, id, arrendamientoId]);
+    await cliente.query("UPDATE biblioteca.ingestas SET estado='analizando',progreso=50,error_publico=null,arrendamiento_id=$3,arrendamiento_vence_en=now()+interval '15 minutes',updated_at=now() WHERE usuario_id=$1 AND id=$2", [usuarioId, id, arrendamientoId]);
     await cliente.query("UPDATE biblioteca.recursos r SET datos=datos || '{\"estado_analisis\":\"procesando\",\"error_publico\":null}'::jsonb,updated_at=now() WHERE usuario_id=$1 AND id=(SELECT recurso_id FROM biblioteca.ingestas WHERE usuario_id=$1 AND id=$2)", [usuarioId, id]);
   });
   return { ...await obtenerIngesta(usuarioId, id), arrendamiento_id: arrendamientoId };
@@ -130,8 +130,8 @@ async function asegurarCategoria(cliente: PoolClient, usuarioId: string, nombre:
 export async function guardarAnalisisIngesta(usuarioId: string, id: string, clasificacion: ClasificacionIA, claveVideo: string, arrendamientoId: string): Promise<Ingesta> {
   await transaccion(async (cliente) => {
     await cliente.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`biblioteca:${usuarioId}`]);
-    const actual = await cliente.query('SELECT recurso_id,estado,arrendamiento_id FROM biblioteca.ingestas WHERE usuario_id=$1 AND id=$2 FOR UPDATE', [usuarioId, validarId(id)]);
-    if (!actual.rows[0] || actual.rows[0].estado !== 'analizando' || actual.rows[0].arrendamiento_id !== arrendamientoId) throw new HTTPException(409, { message: 'El análisis ya no está activo.' });
+    const actual = await cliente.query('SELECT recurso_id,estado,arrendamiento_id,arrendamiento_vence_en>now() AS vigente FROM biblioteca.ingestas WHERE usuario_id=$1 AND id=$2 FOR UPDATE', [usuarioId, validarId(id)]);
+    if (!actual.rows[0] || actual.rows[0].estado !== 'analizando' || actual.rows[0].arrendamiento_id !== arrendamientoId || !actual.rows[0].vigente) throw new HTTPException(409, { message: 'El análisis ya no está activo.' });
     const datos = { ...clasificacion, estado_analisis: 'guardado', error_publico: null };
     await cliente.query('UPDATE biblioteca.recursos SET datos=datos || $3::jsonb,updated_at=now() WHERE usuario_id=$1 AND id=$2', [usuarioId, actual.rows[0].recurso_id, datos]);
     let padre: string | null = null;
@@ -139,13 +139,13 @@ export async function guardarAnalisisIngesta(usuarioId: string, id: string, clas
       padre = await asegurarCategoria(cliente, usuarioId, textoLimitado(nombre, 120, true), padre);
       await cliente.query('INSERT INTO biblioteca.recurso_categorias(usuario_id,recurso_id,categoria_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING', [usuarioId, actual.rows[0].recurso_id, padre]);
     }
-    await cliente.query("UPDATE biblioteca.ingestas SET estado='guardado',progreso=100,error_publico=null,clave_video=$3,updated_at=now() WHERE usuario_id=$1 AND id=$2", [usuarioId, id, claveVideo]);
+    await cliente.query("UPDATE biblioteca.ingestas SET estado='guardado',progreso=100,error_publico=null,clave_video=$3,arrendamiento_vence_en=null,ultimo_codigo_error=null,updated_at=now() WHERE usuario_id=$1 AND id=$2", [usuarioId, id, claveVideo]);
   });
   return obtenerIngesta(usuarioId, id);
 }
 export async function fallarIngesta(usuarioId: string, id: string, mensaje: string, arrendamientoId: string): Promise<void> {
   await transaccion(async (cliente) => {
-    const filas = await cliente.query("UPDATE biblioteca.ingestas SET estado='fallido',error_publico=$3,updated_at=now() WHERE usuario_id=$1 AND id=$2 AND estado='analizando' AND arrendamiento_id=$4 RETURNING recurso_id", [usuarioId, validarId(id), mensaje.slice(0, 300), validarId(arrendamientoId)]);
+    const filas = await cliente.query("UPDATE biblioteca.ingestas SET estado='fallido',error_publico=$3,arrendamiento_vence_en=null,updated_at=now() WHERE usuario_id=$1 AND id=$2 AND estado='analizando' AND arrendamiento_id=$4 AND arrendamiento_vence_en>now() RETURNING recurso_id", [usuarioId, validarId(id), mensaje.slice(0, 300), validarId(arrendamientoId)]);
     if (filas.rows[0]) await cliente.query('UPDATE biblioteca.recursos SET datos=datos || $3::jsonb,updated_at=now() WHERE usuario_id=$1 AND id=$2', [usuarioId, filas.rows[0].recurso_id, { estado_analisis: 'fallido', error_publico: mensaje.slice(0, 300) }]);
   });
 }
@@ -153,7 +153,12 @@ export async function fallarIngesta(usuarioId: string, id: string, mensaje: stri
 export function crearRutasDominio(opciones: OpcionesDominio = {}): Hono<{ Variables: VariablesDominio }> {
   const rutas = new Hono<{ Variables: VariablesDominio }>();
   rutas.post('/api/auth/onboarding', async (c) => { await marcarOnboarding(c.get('usuario').id); return c.json({ ok: true }); });
-  rutas.post('/api/ingestas', async (c) => c.json(await crearIngesta(c.get('usuario').id, await c.req.json()), 201));
+  rutas.post('/api/ingestas', async (c) => {
+    const usuarioId = c.get('usuario').id;
+    const ingesta = await crearIngesta(usuarioId, await c.req.json());
+    if (ingesta.estado === 'pendiente' || ingesta.estado === 'recibido') opciones.alEncolar?.(usuarioId, ingesta.id);
+    return c.json(ingesta, 201);
+  });
   rutas.get('/api/ingestas/:id', async (c) => c.json(await obtenerIngesta(c.get('usuario').id, c.req.param('id'))));
   rutas.get('/api/ingestas/:id/events', async (c) => {
     const usuarioId = c.get('usuario').id;
@@ -173,7 +178,9 @@ export function crearRutasDominio(opciones: OpcionesDominio = {}): Hono<{ Variab
     const usuarioId = c.get('usuario').id;
     const actual = await obtenerIngesta(usuarioId, c.req.param('id'));
     if (!['fallido', 'pendiente', 'recibido'].includes(actual.estado)) throw new HTTPException(409, { message: 'El análisis no admite un reintento en su estado actual.' });
-    await obtenerBase().query("UPDATE biblioteca.ingestas SET estado='pendiente',progreso=5,error_publico=null,updated_at=now() WHERE usuario_id=$1 AND id=$2", [usuarioId, actual.id]);
+    const cambio = await obtenerBase().query("UPDATE biblioteca.ingestas SET estado='pendiente',progreso=5,error_publico=null,intentos_procesamiento=0,proximo_intento_en=now(),ultimo_codigo_error=null,arrendamiento_vence_en=null,updated_at=now() WHERE usuario_id=$1 AND id=$2 AND estado IN ('fallido','pendiente','recibido') RETURNING id", [usuarioId, actual.id]);
+    if (!cambio.rowCount) throw new HTTPException(409, {message:'El análisis ya comenzó. Esperá a que termine antes de reintentar.'});
+    opciones.alEncolar?.(usuarioId, actual.id);
     return c.json(await obtenerIngesta(usuarioId, actual.id));
   });
   rutas.get('/api/recursos', async (c) => {
@@ -232,7 +239,9 @@ export function crearRutasDominio(opciones: OpcionesDominio = {}): Hono<{ Variab
     if (!rows[0]) throw new HTTPException(404, { message: 'Ingesta no encontrada.' });
     const actual = await obtenerIngesta(usuarioId, rows[0].id);
     if (!['fallido', 'pendiente', 'recibido'].includes(actual.estado)) throw new HTTPException(409, { message: 'Este recurso no admite reintento en su estado actual.' });
-    await obtenerBase().query("UPDATE biblioteca.ingestas SET estado='pendiente',error_publico=null,progreso=5,updated_at=now() WHERE usuario_id=$1 AND id=$2", [usuarioId, actual.id]);
+    const cambio = await obtenerBase().query("UPDATE biblioteca.ingestas SET estado='pendiente',error_publico=null,progreso=5,intentos_procesamiento=0,proximo_intento_en=now(),ultimo_codigo_error=null,arrendamiento_vence_en=null,updated_at=now() WHERE usuario_id=$1 AND id=$2 AND estado IN ('fallido','pendiente','recibido') RETURNING id", [usuarioId, actual.id]);
+    if (!cambio.rowCount) throw new HTTPException(409, {message:'El análisis ya comenzó. Esperá a que termine antes de reintentar.'});
+    opciones.alEncolar?.(usuarioId, actual.id);
     return c.json({ ingesta_id: actual.id });
   });
   rutas.get('/api/buscar', async (c) => {
@@ -303,15 +312,19 @@ function instalarConversaciones(rutas: Hono<{ Variables: VariablesDominio }>, op
     const respuestaAnterior = await obtenerBase().query("SELECT id,datos FROM biblioteca.mensajes WHERE usuario_id=$1 AND conversacion_id=$2 AND idempotencia=$3 AND rol='assistant'", [usuarioId, conversacionId, idempotencia]);
     if (respuestaAnterior.rows[0]) return c.json({ mensaje_id: respuestaAnterior.rows[0].id, ...respuestaAnterior.rows[0].datos });
     if (!opciones.responderAsistente) throw new HTTPException(503, { message: 'El proveedor de IA todavía no está configurado.' });
+    if (opciones.verificarLimiteAsistente) await opciones.verificarLimiteAsistente(usuarioId);
     // Reserva persistente: una misma clave no vuelve a consumir una llamada aunque haya un reintento concurrente.
     await transaccion(async (cliente) => {
       await cliente.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`chat:${usuarioId}`]);
-      const cuota = await cliente.query("SELECT count(*)::int AS cantidad FROM biblioteca.mensajes WHERE usuario_id=$1 AND rol='user' AND created_at >= date_trunc('day',now())", [usuarioId]);
-      if (cuota.rows[0].cantidad >= 50) throw new HTTPException(429, { message: 'Llegaste al límite de 50 consultas diarias de este plan.' });
       const creado = await cliente.query("INSERT INTO biblioteca.mensajes(id,usuario_id,conversacion_id,idempotencia,rol,datos) VALUES($1,$2,$3,$4,'user',$5) ON CONFLICT DO NOTHING RETURNING id", [randomUUID(), usuarioId, conversacionId, idempotencia, { texto, recurso_contexto_id: contexto?.id || null, referencias: [], acciones_propuestas: [] }]);
       if (!creado.rows[0]) throw new HTTPException(409, { message: 'Esta consulta ya se envió. Consultá el historial antes de reintentar.' });
     });
-    const candidatos = await obtenerBase().query(`SELECT ${columnasRecurso} FROM biblioteca.recursos r WHERE r.usuario_id=$1 AND ${expresionBusqueda} @@ plainto_tsquery('spanish',$2) ORDER BY ts_rank(${expresionBusqueda},plainto_tsquery('spanish',$2)) DESC LIMIT 12`, [usuarioId, texto]);
+    // Las coincidencias van primero; una consulta general también necesita
+    // conocer recursos analizados recientes para poder recomendarlos.
+    const candidatos = await obtenerBase().query(`SELECT ${columnasRecurso} FROM biblioteca.recursos r
+      WHERE r.usuario_id=$1 AND r.datos->>'estado_analisis'='guardado'
+      ORDER BY (${expresionBusqueda} @@ plainto_tsquery('spanish',$2)) DESC,
+        ts_rank(${expresionBusqueda},plainto_tsquery('spanish',$2)) DESC,r.updated_at DESC LIMIT 12`, [usuarioId, texto]);
     const recursos = candidatos.rows.map(recursoDeFila);
     if (contexto && !recursos.some((recurso) => recurso.id === contexto.id)) recursos.unshift(contexto);
     const historial = await obtenerBase().query('SELECT rol,datos FROM biblioteca.mensajes WHERE usuario_id=$1 AND conversacion_id=$2 ORDER BY created_at DESC LIMIT 20', [usuarioId, conversacionId]);

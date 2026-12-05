@@ -57,7 +57,7 @@ PWA ni cambia el DNS del dominio.
   bloqueadas hasta comprobar la cuota vigente y activar `Free Quota Only`
   para el modelo. El registro y la biblioteca no dependen de esa inferencia.
 - Los límites globales persistentes son 18 solicitudes/minuto, 45/24 horas y
-  una inferencia simultánea; cada usuario tiene 10 inferencias/24 horas.
+  una inferencia simultánea; no hay tope individual de 10 inferencias/24 horas.
   Los intentos fallidos también cuentan. Esto protege el cupo del proveedor;
   no constituye una garantía de capacidad para una app masiva.
 - El asistente persiste conversaciones y fundamenta referencias cuando hay
@@ -75,6 +75,7 @@ pruebas y actualización del grafo local. `npm run grafo:actualizar` actualiza
 únicamente el mapa AST de código sin invocar modelos; no publica memoria
 ni sustituye el registro central de QuantumCore.
 Servicios y selección de modelos: [IA y almacenamiento](docs/SERVICIOS-IA.md).
+Flujo gratuito actual y evidencia: [flujo gratuito](docs/FLUJO-GRATUITO.md).
 Las migraciones son aditivas y llevan un procedimiento de retroceso que
 conserva los datos. Los registros creados por las pruebas no se eliminan.
 

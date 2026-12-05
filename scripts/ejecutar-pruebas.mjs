@@ -21,7 +21,7 @@ async function encontrarPruebas(carpeta) {
   return grupos.flat();
 }
 
-const pruebas = (await Promise.all(['src', 'backend'].map((nombre) =>
+const pruebas = (await Promise.all(['src', 'backend', 'publicacion'].map((nombre) =>
   encontrarPruebas(resolve(raiz, nombre)),
 ))).flat().sort();
 if (pruebas.length === 0) {

@@ -4,7 +4,7 @@ const OPERACIONES: Record<string, string> = {
   'sign-out': 'POST', 'request-password-reset': 'POST', 'reset-password': 'POST', 'verify-email': 'GET',
 };
 type OpcionesProxyAuth = { entorno?: NodeJS.ProcessEnv; solicitar?: typeof fetch };
-const defectoOrigenes = 'https://biblioteca.quantumhive.com.ar,http://127.0.0.1:3000,http://localhost:3000,http://localhost:5173';
+const defectoOrigenes = 'https://biblioteca.quantumhive.com.ar,https://app-biblioteca-inteligente.sergiopalomba05.workers.dev,http://127.0.0.1:3000,http://localhost:3000,http://localhost:5173';
 
 function fallo(mensaje: string, estado: number): Response {
   return Response.json({ message: mensaje, error: mensaje }, { status: estado, headers: { 'Cache-Control': 'no-store' } });
