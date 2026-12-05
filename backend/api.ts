@@ -12,6 +12,7 @@ import { reenviarAuth } from './proxy-auth';
 import { parseTriggerDelivery } from '@neon/functions/triggers';
 import { despertarProcesador, procesarEnCola } from './ejecutor';
 import { rateLimitGlobal, rateLimitAuth, rateLimitSubida, rateLimitAnalisis } from './rate-limit';
+import { solicitarEliminacionCuenta } from './eliminacion-cuenta';
 
 const aplicacion = new Hono<EntornoBiblioteca>();
 const origenes = new Set((process.env.ORIGENES_PERMITIDOS ||
@@ -35,10 +36,14 @@ aplicacion.get('/api/salud', (contexto) => contexto.json({ servicio: 'biblioteca
 
 // Asset Links para TWA (sin autenticar, sin rate limit agresivo)
 aplicacion.get('/.well-known/assetlinks.json', (contexto) => {
-  const assetLinks = [{
+  const huellas = (process.env.ANDROID_CERTIFICADOS_SHA256 || '').split(',').map(valor=>valor.trim()).filter(Boolean);
+  if (huellas.some(valor=>!/^([A-Fa-f0-9]{2}:){31}[A-Fa-f0-9]{2}$/.test(valor))) {
+    return contexto.json({error:'La firma Android requiere configuración válida.'},503);
+  }
+  const assetLinks = huellas.length ? [{
     relation: ['delegate_permission/common.handle_all_urls'],
-    target: { namespace: 'web', site: 'https://biblioteca.quantumhive.com.ar' }
-  }];
+    target: { namespace: 'android_app', package_name:'ar.com.quantumhive.biblioteca',sha256_cert_fingerprints:huellas }
+  }] : [];
   return contexto.json(assetLinks, 200, { 'Content-Type': 'application/json' });
 });
 aplicacion.all('/api/neon-auth/*', (contexto) => reenviarAuth(contexto.req.raw));
@@ -80,9 +85,8 @@ aplicacion.post('/share-target', async (contexto) => {
 aplicacion.use('/api/*', autenticar);
 aplicacion.get('/api/auth/me', async (contexto) => contexto.json({ user: await asegurarPerfil(contexto.get('usuario')) }));
 aplicacion.post('/api/auth/logout', (contexto) => contexto.body(null, 204));
-aplicacion.delete('/api/auth/account', (contexto) => contexto.json({
-  error: 'La eliminación de la cuenta todavía necesita integrar la baja de identidad y de archivos. No se eliminó ningún dato.',
-}, 501));
+aplicacion.delete('/api/auth/account', async (contexto) => contexto.json(
+  await solicitarEliminacionCuenta(contexto.get('usuario'), await contexto.req.json(), contexto.req.raw), 202));
 aplicacion.post('/api/tiempo-real/ingestas', async (contexto) => contexto.json(await obtenerConsultaIngestas(contexto.get('usuario').id)));
 aplicacion.post('/api/archivos/subida', rateLimitSubida, async (contexto) => {
   const entrada = await contexto.req.json();

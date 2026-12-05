@@ -6,8 +6,10 @@ import {analizarVideoAlmacenado, prepararVideoParaAnalisis} from './servicios';
 import {guardarAnalisisIngesta} from './dominio';
 import {conCupoIA} from './cupos';
 import {exigirCuotaGratuitaAlibaba} from './alibaba';
+import {procesarEliminacionesPendientes} from './eliminacion-cuenta';
 
 export async function procesarEnCola(filtro: {usuarioId?:string;ingestaId?:string} = {}) {
+  if (!filtro.ingestaId) await procesarEliminacionesPendientes();
   if (process.env.PROCESAMIENTO_AUTOMATICO !== 'true') return {estado:'deshabilitado'};
   exigirCuotaGratuitaAlibaba(process.env.IA_MODELO_VIDEO || '');
   const resultado = await ejecutarLoteIngestas({

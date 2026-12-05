@@ -62,8 +62,11 @@ PWA ni cambia el DNS del dominio.
   no constituye una garantía de capacidad para una app masiva.
 - El asistente persiste conversaciones y fundamenta referencias cuando hay
   recursos analizados y un modelo disponible. Las acciones propuestas,
-  su reversión, el aprendizaje de preferencias y la baja completa de cuenta
-  siguen pendientes. La búsqueda actual es textual PostgreSQL, no vectorial.
+  su reversión y el aprendizaje de preferencias siguen pendientes. La baja
+  cuenta con solicitud verificada y limpieza durable; Neon Auth requiere
+  gestión administrativa de la identidad mientras su ruta de autoborrado
+  devuelve404. Ver [preparación de producción](docs/PLAY-STORE.md).
+  La búsqueda actual es textual PostgreSQL, no vectorial.
 - El frontend HTTPS y su API están publicados en el dominio propio. El
   recorrido de instalación y Compartir en Android físico sigue pendiente
   de comprobarse en un teléfono real.

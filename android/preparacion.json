@@ -1,0 +1,14 @@
+{
+  "paquete": "ar.com.quantumhive.biblioteca",
+  "origen": "https://biblioteca.quantumhive.com.ar",
+  "manifiestoWeb": "https://biblioteca.quantumhive.com.ar/manifest.webmanifest",
+  "nombre": "Biblioteca Inteligente",
+  "sdkObjetivoMinimo": 36,
+  "requisitoVerificadoEn": "2026-12-05",
+  "fuenteSdk": "https://support.google.com/googleplay/android-developer/answer/11926878",
+  "versionBubblewrapPreparacion": "1.25.0",
+  "estado": "pendiente-sdk-firma-y-prueba-dispositivo",
+  "huellaFirmaPlay": null,
+  "bundleVerificado": null,
+  "pagosHabilitados": false
+}

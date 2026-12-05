@@ -18,6 +18,7 @@ export default defineConfig({
         URL_APLICACION: "https://biblioteca.quantumhive.com.ar",
         ORIGENES_PERMITIDOS: "https://biblioteca.quantumhive.com.ar,https://app-biblioteca-inteligente.sergiopalomba05.workers.dev,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173",
         BIBLIOTECA_BUCKET: "uploads",
+        ANDROID_CERTIFICADOS_SHA256: { value: process.env.ANDROID_CERTIFICADOS_SHA256, required: false, onUndefined: "skip" },
         NEON_REALTIME_URL: { value: process.env.NEON_REALTIME_URL, required: true },
         NEON_REALTIME_SECRET: { value: process.env.NEON_REALTIME_SECRET, required: true },
         IA_PROVEEDOR: { value: proveedor, required: true },

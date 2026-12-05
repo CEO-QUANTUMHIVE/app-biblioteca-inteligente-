@@ -21,6 +21,23 @@ test('un POST público no puede ejecutar el procesador sin entrega de Neon', asy
   assert.equal(respuesta.status,401);
 });
 
+test('Asset Links no inventa firma Android y publica sólo huellas configuradas válidas', async () => {
+  const anterior=process.env.ANDROID_CERTIFICADOS_SHA256;
+  try {
+    delete process.env.ANDROID_CERTIFICADOS_SHA256;
+    assert.deepEqual(await (await aplicacion.request('/.well-known/assetlinks.json')).json(),[]);
+    process.env.ANDROID_CERTIFICADOS_SHA256=Array(32).fill('AB').join(':');
+    const r=await aplicacion.request('/.well-known/assetlinks.json');
+    const [declaracion]=await r.json();
+    assert.equal(declaracion.target.namespace,'android_app');
+    assert.equal(declaracion.target.package_name,'ar.com.quantumhive.biblioteca');
+    process.env.ANDROID_CERTIFICADOS_SHA256='huella-invalida';
+    assert.equal((await aplicacion.request('/.well-known/assetlinks.json')).status,503);
+  } finally {
+    if(anterior===undefined)delete process.env.ANDROID_CERTIFICADOS_SHA256;else process.env.ANDROID_CERTIFICADOS_SHA256=anterior;
+  }
+});
+
 test('la versión gratuita rechaza pagos sin sesión, base ni proveedor de cobros', async () => {
   const originales = { base: process.env.DATABASE_URL, stripe: process.env.STRIPE_SECRET_KEY };
   delete process.env.DATABASE_URL;

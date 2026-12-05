@@ -10,18 +10,18 @@
     "semantic_hash": ""
   },
   "backend/api.test.ts": {
-    "mtime": 1796414816.5587347,
-    "ast_hash": "f93d56dde2308ca86e56f723dcd54195",
+    "mtime": 1796489755.0899742,
+    "ast_hash": "326f9ca712f0f29f25503eebb2367058",
     "semantic_hash": ""
   },
   "backend/api.ts": {
-    "mtime": 1796414812.8096714,
-    "ast_hash": "5918e9271e1cc9225c93befa632aefd5",
+    "mtime": 1796488929.9836538,
+    "ast_hash": "2bb6b70a4c563a27b0003595ed8cbd21",
     "semantic_hash": ""
   },
   "backend/autenticacion.ts": {
-    "mtime": 1796193555.9432147,
-    "ast_hash": "378d6471c180b016b9fc856b0f345b46",
+    "mtime": 1796488857.3015752,
+    "ast_hash": "b3ba17ebaa3e65fb8bcc3c1e2f19d8e3",
     "semantic_hash": ""
   },
   "backend/base.ts": {
@@ -40,8 +40,8 @@
     "semantic_hash": ""
   },
   "backend/dominio.ts": {
-    "mtime": 1796431290.145754,
-    "ast_hash": "7b3d04707b63fe6c63b73889f6ce5170",
+    "mtime": 1796488860.1366148,
+    "ast_hash": "e2b0e1589d7d0d45c8a7d67e0a8c7aa3",
     "semantic_hash": ""
   },
   "backend/servicios.test.ts": {
@@ -105,8 +105,8 @@
     "semantic_hash": ""
   },
   "neon.ts": {
-    "mtime": 1796359074.1639583,
-    "ast_hash": "196ea4842b44ac37161f2028466d4071",
+    "mtime": 1796489041.8251863,
+    "ast_hash": "d6cbd5c1f9970dcc39d771772ed12eb7",
     "semantic_hash": ""
   },
   "package.json": {
@@ -205,8 +205,8 @@
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1796193022.2099812,
-    "ast_hash": "006a6254f29ee68b89dd6164bde74660",
+    "mtime": 1796489040.375972,
+    "ast_hash": "b7b9531cbd0ba4a3848bd837b39060b2",
     "semantic_hash": ""
   },
   "src/components/NavigationShell.tsx": {
@@ -275,8 +275,8 @@
     "semantic_hash": ""
   },
   "src/pages/ProfileAndLegalPages.tsx": {
-    "mtime": 1796337296.0353775,
-    "ast_hash": "bbcc0435446120f45688742a86e95948",
+    "mtime": 1796489728.9064636,
+    "ast_hash": "939fb3499042785d7365b03b53bce001",
     "semantic_hash": ""
   },
   "src/pages/ReceivePage.tsx": {
@@ -300,8 +300,8 @@
     "semantic_hash": ""
   },
   "src/services/apiClient.ts": {
-    "mtime": 1796249969.2217257,
-    "ast_hash": "beb95992adf6959808e91bd478f4d4c7",
+    "mtime": 1796489460.988153,
+    "ast_hash": "a23d939a662ca8ef5a69b54163c55a61",
     "semantic_hash": ""
   },
   "src/services/demoStore.ts": {
@@ -390,8 +390,8 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796414877.581345,
-    "ast_hash": "762447e2d900e8bdd043c81033278d68",
+    "mtime": 1796489727.4983811,
+    "ast_hash": "d720f90c05d12631c1fed933a881d958",
     "semantic_hash": ""
   },
   "docs/ACTUALIZACION-PWA.md": {
@@ -550,8 +550,8 @@
     "semantic_hash": ""
   },
   "backend/ejecutor.ts": {
-    "mtime": 1796409645.5975041,
-    "ast_hash": "bfb1f957b723a2c5e4f8b601b9921bea",
+    "mtime": 1796488858.6842387,
+    "ast_hash": "0fead06e7c30400d0c9b64bdb2bb9f32",
     "semantic_hash": ""
   },
   "backend/procesamiento.test.ts": {
@@ -560,8 +560,8 @@
     "semantic_hash": ""
   },
   "backend/procesamiento.ts": {
-    "mtime": 1796431288.1961708,
-    "ast_hash": "ddeb16e0e1f2d4f1a950ccfdeb32181a",
+    "mtime": 1796488898.4942317,
+    "ast_hash": "56b4b7a2cb2cc0169238b8bf0330a91b",
     "semantic_hash": ""
   },
   "backend/rate-limit.ts": {
@@ -670,18 +670,108 @@
     "semantic_hash": ""
   },
   "docs/FLUJO-GRATUITO.md": {
-    "mtime": 1796431276.74224,
-    "ast_hash": "4667e72aba88cc4efd3b001e1953283a",
+    "mtime": 1796489726.094426,
+    "ast_hash": "a4799d21c433b37aeba74d76dd052c71",
     "semantic_hash": ""
   },
   "docs/PLAY-STORE.md": {
-    "mtime": 1796412772.5041468,
-    "ast_hash": "c71bd0d75939a6ec349cb7f055d3bfe8",
+    "mtime": 1796489724.6473544,
+    "ast_hash": "eeb244c8390d7d9da604fc40aab7e800",
     "semantic_hash": ""
   },
   "src/components/recurso-fallido.test.ts": {
     "mtime": 1796431222.28769,
     "ast_hash": "21f4455e5cccd2f1c736cd9621918929",
+    "semantic_hash": ""
+  },
+  "android/preparacion.json": {
+    "mtime": 1796488798.4480584,
+    "ast_hash": "cda9b1fedc80aded124493b89ba18e01",
+    "semantic_hash": ""
+  },
+  "backend/eliminacion-cuenta.test.ts": {
+    "mtime": 1796489516.0915265,
+    "ast_hash": "d3a568f6255f068783a76894b583eed0",
+    "semantic_hash": ""
+  },
+  "backend/eliminacion-cuenta.ts": {
+    "mtime": 1796489543.15873,
+    "ast_hash": "aa279342cbab0faf6ce8f9d122baab96",
+    "semantic_hash": ""
+  },
+  "backend/preparacion-video.test.ts": {
+    "mtime": 1796488817.8678322,
+    "ast_hash": "3a012958a665619aa193f31ad38e8fc6",
+    "semantic_hash": ""
+  },
+  "backend/preparacion-video.ts": {
+    "mtime": 1796488815.7750545,
+    "ast_hash": "f6c088a103c6be3ac8470e710d3d6016",
+    "semantic_hash": ""
+  },
+  "migraciones/005_eliminaciones_cuenta.retroceso.sql": {
+    "mtime": 1796488824.2363229,
+    "ast_hash": "f40f1bb0389558700563b7aa9ab83f11",
+    "semantic_hash": ""
+  },
+  "migraciones/005_eliminaciones_cuenta.sql": {
+    "mtime": 1796489204.3512104,
+    "ast_hash": "0a1a24121fbe958326befa9691659584",
+    "semantic_hash": ""
+  },
+  "scripts/android-assetlinks.mjs": {
+    "mtime": 1796488799.982925,
+    "ast_hash": "0dfdbc174a0213ce7ecd06ec075ce78b",
+    "semantic_hash": ""
+  },
+  "scripts/android-verificar.mjs": {
+    "mtime": 1796488801.443914,
+    "ast_hash": "69aa384e3e32b7c034220f5698022dc2",
+    "semantic_hash": ""
+  },
+  "scripts/aplicar-eliminaciones.ts": {
+    "mtime": 1796489076.1534305,
+    "ast_hash": "b32efd3fa0884313bdd172a4f9b0a850",
+    "semantic_hash": ""
+  },
+  "scripts/atender-eliminacion.ts": {
+    "mtime": 1796489571.5960195,
+    "ast_hash": "ec0b860464dc5ca99ff405a0d0ffebcd",
+    "semantic_hash": ""
+  },
+  "scripts/estado-produccion.ts": {
+    "mtime": 1796488868.295413,
+    "ast_hash": "d8af4bf1c051b2536246c0fbd10d6c1b",
+    "semantic_hash": ""
+  },
+  "scripts/probar-fence-eliminacion.ts": {
+    "mtime": 1796489254.3960404,
+    "ast_hash": "be0cee13a00141026232d35d4b81c783",
+    "semantic_hash": ""
+  },
+  "scripts/verificar-eliminacion-real.ts": {
+    "mtime": 1796489672.6462924,
+    "ast_hash": "fad892eb0a5bc02746368193de1e2198",
+    "semantic_hash": ""
+  },
+  "docs/ANDROID-PLAY.md": {
+    "mtime": 1796488802.864339,
+    "ast_hash": "c0bb29c19022c70be91905d967314099",
+    "semantic_hash": ""
+  },
+  "docs/DATA-SAFETY.md": {
+    "mtime": 1796488958.3040564,
+    "ast_hash": "84c02223bf81116a32472ce61e7f2a49",
+    "semantic_hash": ""
+  },
+  "docs/OPERACION-PRODUCCION.md": {
+    "mtime": 1796488956.895744,
+    "ast_hash": "a24f65449c1248bc0b2515caa7cd01e7",
+    "semantic_hash": ""
+  },
+  "docs/VIDEO-GRANDE.md": {
+    "mtime": 1796488887.9912426,
+    "ast_hash": "cad6ca612258ed05ce9df31302244384",
     "semantic_hash": ""
   }
 }

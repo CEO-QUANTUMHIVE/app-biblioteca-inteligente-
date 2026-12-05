@@ -1,5 +1,6 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { MiddlewareHandler } from 'hono';
+import { obtenerBase } from './base';
 
 export type EntornoBiblioteca = {
   Variables: { usuario: { id: string; email: string; name?: string } };
@@ -32,5 +33,15 @@ export const autenticar: MiddlewareHandler<EntornoBiblioteca> = async (contexto,
   } catch {
     return contexto.json({ error: 'La sesión venció. Volvé a iniciar sesión.' }, 401);
   }
+  // Un JWT emitido antes del borrado no debe recrear perfiles o acceder a datos.
+  try {
+    const {rows:[identidad]} = await obtenerBase().query(`SELECT
+      EXISTS(SELECT 1 FROM neon_auth."user" WHERE id::text=$1) AS viva,
+      EXISTS(SELECT 1 FROM biblioteca.eliminaciones_cuenta WHERE usuario_id=$1) AS eliminando`, [contexto.get('usuario').id]);
+    if (!identidad?.viva) return contexto.json({error:'La cuenta ya no está disponible.'},401);
+    if (identidad.eliminando && !(contexto.req.method==='DELETE' && contexto.req.path==='/api/auth/account')) {
+      return contexto.json({error:'La eliminación de tu cuenta está en curso.',code:'CUENTA_EN_ELIMINACION'},403);
+    }
+  } catch { return contexto.json({error:'No se pudo comprobar el estado de la cuenta.'},503); }
   return siguiente();
 };

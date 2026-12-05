@@ -97,11 +97,15 @@ function AppShell() {
   const handleAuthenticated = useCallback(
     (authedUser: UserProfile) => {
       setUser(authedUser);
+      if (new URLSearchParams(window.location.search).get('volver') === 'eliminar-cuenta') {
+        navigate('/eliminar-cuenta');
+        return;
+      }
       if (authedUser.onboarding_completado) {
         resumePendingShareOrGo(pathname === '/bienvenida' ? '/' : pathname);
       }
     },
-    [pathname, resumePendingShareOrGo]
+    [pathname, resumePendingShareOrGo, navigate]
   );
 
   const handleEnterDemo = async () => {

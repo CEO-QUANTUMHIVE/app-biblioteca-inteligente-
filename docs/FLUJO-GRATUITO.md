@@ -14,9 +14,9 @@ Tras retirar el filtro por usuario, la consulta agregada conservaba un parámetr
 
 ## Verificación
 
-Evidencia del 4 de diciembre: reintento dirigido del reel existente `43fa27bd-f0ff-49a7-893b-066cfabfcaf9` con el código local corregido y servicios reales. Omni respondió HTTP 200 en 30,3 segundos; la ingesta y el recurso quedaron `guardado`, código de error nulo, transcripción de 1.307 caracteres, resumen de 917 y dos categorías persistidas. Esta prueba valida el pipeline local contra servicios reales; no demuestra que el artefacto corregido esté publicado. Las 102 pruebas y TypeScript pasaron. La revisión automática bloqueó el despliegue por el conjunto de cambios sin commit que podría incluir `neon deploy`; la corrección continúa local, pendiente de publicación.
+Evidencia del 4 de diciembre: reintento dirigido del reel existente `43fa27bd-f0ff-49a7-893b-066cfabfcaf9` con el código local corregido y servicios reales. Omni respondió HTTP200 en30,3 segundos; ingesta y recurso `guardado`, sin error, transcripción1.307 caracteres, resumen917 y dos categorías persistidas. La corrección y conservación de metadatos se publicaron posteriormente en `244424b`, confirmado el5 de diciembre en `/version.json`, con API disponible. Las105 pruebas y TypeScript pasaron en esa entrega.
 
 - `npm run verificar:cambios`: tipos, pruebas y grafo incremental.
 - `npx tsx scripts/verificar-reintento-gratuito.ts <id>`: sólo comprueba la persistencia del recurso existente.
 - Agregar `--reintentar` requiere autorización para modificar esa ingesta y consumir una inferencia gratuita. Reutiliza su MP4, no crea recursos ni imprime contenido privado.
-- Borrado completo de cuenta, compresión de videos y validación Android físico siguen pendientes. No declarar listo para Play hasta resolver los bloqueos documentados en `PLAY-STORE.md`.
+- El estado del borrado y los bloqueos restantes de videos y Android se documentan en `PLAY-STORE.md`; esta evidencia no sustituye esos recorridos.

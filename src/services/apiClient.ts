@@ -183,14 +183,15 @@ export const apiClient = {
     demoStore.reset();
   },
 
-  async deleteAccount(): Promise<void> {
+  async deleteAccount(confirmacionEmail: string, password: string): Promise<{mensaje?: string}> {
     if (activeDemoMode) {
       activeDemoMode = false;
       demoStore.reset();
-      return;
+      return {mensaje:'Datos de demostración eliminados.'};
     }
-    await apiFetch('/api/auth/account', { method: 'DELETE' });
+    const resultado = await apiFetch<{mensaje?: string}>('/api/auth/account', { method: 'DELETE', body: JSON.stringify({ confirmacionEmail, password }) });
     setAuthToken(null);
+    return resultado;
   },
 
   async createIngesta(payload: {

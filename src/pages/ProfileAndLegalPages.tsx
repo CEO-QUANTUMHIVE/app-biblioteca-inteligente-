@@ -15,6 +15,8 @@ import { usePWAInstall } from '../hooks/usePWAInstall';
 import type { Recurso, UserProfile } from '../shared/types';
 import { ThemeToggleButton } from '../components/ThemeToggleButton';
 import { ActualizarAppButton } from '../components/ActualizarAppButton';
+import { listOfflineSharesForAccount, removeOfflineShare } from '../services/offlineQueue';
+import { clearPendingShare } from '../services/pendingShare';
 
 interface ProfilePageProps {
   user: UserProfile;
@@ -377,6 +379,9 @@ export const LegalPage: React.FC<{
   onDeleted: () => void;
 }> = ({ kind, user, onNavigate, onDeleted }) => {
   const [confirmEmail, setConfirmEmail] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deletionRequested, setDeletionRequested] = useState(false);
+  const [deletionMessage, setDeletionMessage] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -389,8 +394,12 @@ export const LegalPage: React.FC<{
     }
     setDeleting(true);
     try {
-      await apiClient.deleteAccount();
-      onDeleted();
+      const respuesta = await apiClient.deleteAccount(confirmEmail.trim(), deletePassword);
+      setDeletionMessage(respuesta.mensaje || 'Solicitud recibida. Tu acceso quedó bloqueado mientras se gestiona la eliminación.');
+      for (const pendiente of listOfflineSharesForAccount(user.id)) removeOfflineShare(pendiente.id);
+      clearPendingShare();
+      setDeletePassword('');
+      setDeletionRequested(true);
     } catch (error) {
       setErr(error instanceof Error ? error.message : 'No pudimos eliminar la cuenta.');
     } finally {
@@ -417,14 +426,16 @@ export const LegalPage: React.FC<{
             <h1 className="font-display text-3xl font-bold">Política de privacidad</h1>
             <div className="mt-4 space-y-4 text-sm leading-relaxed text-[#52565E] dark:text-[#A1A7B3]">
               <p>
-                Biblioteca Inteligente almacena únicamente los enlaces compartidos, fichas generadas, conversaciones del asistente y metadatos asociados a tu biblioteca privada. Ningún otro usuario puede ver ni buscar dentro de tu espacio.
+                QuantumHive presta Biblioteca Inteligente. Guardamos el correo y nombre de tu cuenta, enlaces compartidos, videos MP4 cuando se pueden descargar, sus metadatos, transcripciones, fichas y conversaciones del asistente. Tu biblioteca es privada y requiere autenticación.
               </p>
               <p>
-                No vendemos datos personales ni compartimos tu historial con redes publicitarias. Las métricas internas de producto registran únicamente eventos agregados sin identificadores personales.
+                Neon procesa la identidad, base de datos y archivos en EE. UU.; Cloudflare sirve la aplicación y comunica con el backend. Alibaba Model Studio procesa los videos y el contexto enviado al asistente en Singapur para generar sus respuestas. No vendemos tus datos ni incorporamos publicidad.
               </p>
               <p>
                 Las respuestas privadas de la API nunca se almacenan en la caché pública del Service Worker.
               </p>
+              <p>Los servicios pueden registrar información técnica de solicitudes, errores y seguridad. Conservamos la biblioteca y los archivos mientras mantengas la cuenta; por ahora no prometemos un borrado automático por antigüedad. La información enviada a los proveedores queda sujeta también a sus condiciones de tratamiento y retención.</p>
+              <p>Podés solicitar la eliminación de tu cuenta y datos desde <a className="underline" href="/eliminar-cuenta">Eliminar cuenta</a>. Las solicitudes pueden requerir gestión administrativa de la identidad. Los contadores técnicos de IA se retienen un máximo de 24 horas para evitar abuso del cupo. Se conserva un comprobante técnico mínimo de eliminación para impedir la recreación de datos con sesiones antiguas.</p>
             </div>
           </>
         )}
@@ -439,6 +450,8 @@ export const LegalPage: React.FC<{
               <p>
                 Las plataformas externas pueden restringir el acceso automatizado a contenido privado; en esos casos conservamos tu enlace original sin pérdida de información.
               </p>
+              <p>La versión actual es gratuita y no tiene compras habilitadas. Análisis y chat comparten un cupo global de 45 solicitudes de IA por ventana móvil de 24 horas; puede haber esperas. Se admiten hasta 50 enlaces nuevos por usuario/día. El análisis admite videos de hasta 3 minutos y el transporte actual requiere una versión de aproximadamente 7 MB; archivos mayores pueden conservarse sin analizar.</p>
+              <p>Los resúmenes y transcripciones generados por IA pueden contener errores. No están destinados a decisiones médicas, legales, financieras ni de seguridad. El servicio depende del acceso que permitan las plataformas y de la cuota gratuita disponible del proveedor.</p>
             </div>
           </>
         )}
@@ -449,11 +462,17 @@ export const LegalPage: React.FC<{
               Eliminación de cuenta y datos
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[#52565E] dark:text-[#A1A7B3]">
-              Esta acción elimina de forma permanente tu cuenta, tu espacio de trabajo, todas las fichas guardadas, el historial de ingestas y tus sesiones activas.
+              Podés iniciar desde esta página la eliminación de tu cuenta, fichas, conversaciones y videos privados. Tu acceso se bloquea al aceptar la solicitud. Tras eliminar la identidad, la limpieza de archivos respeta una espera mínima de 15 minutos y repite verificaciones durante 24 horas para cubrir operaciones en curso. Se conserva un comprobante técnico mínimo para impedir la recreación de datos con sesiones antiguas.
             </p>
-            {!user ? (
+            {deletionRequested ? (
+              <div role="status" className="mt-5 space-y-4 text-sm">
+                <p>{deletionMessage}</p>
+                <button className="min-h-[44px] underline" onClick={onDeleted}>Salir de la cuenta</button>
+              </div>
+            ) : !user ? (
               <div className="mt-5 rounded-2xl bg-[#FAF8F4] p-4 text-sm text-[#52565E] dark:bg-[#121316] dark:text-[#A1A7B3]">
-                Iniciá sesión primero para poder eliminar tu cuenta personal directamente desde aquí.
+                Iniciá sesión para verificar que sos dueño de la cuenta, luego volvé a esta página. Podés solicitar la eliminación desde un navegador, sin tener la app instalada.
+                <button className="mt-3 block min-h-[44px] underline" onClick={() => onNavigate('/bienvenida?volver=eliminar-cuenta')}>Iniciar sesión</button>
               </div>
             ) : (
               <form onSubmit={handleDelete} className="mt-6 space-y-4">
@@ -474,6 +493,10 @@ export const LegalPage: React.FC<{
                     className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#1A1B1E]/15 bg-[#FAF8F4] px-3.5 text-sm text-[#1A1B1E] dark:border-white/15 dark:bg-[#121316] dark:text-[#F4F2ED]"
                   />
                 </div>
+                <div>
+                  <label htmlFor="delete-password" className="block text-xs font-semibold">Contraseña actual</label>
+                  <input id="delete-password" type="password" autoComplete="current-password" required={!user.es_demo} value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} className="mt-1.5 min-h-[44px] w-full rounded-xl border px-3.5 text-sm dark:bg-[#121316]" />
+                </div>
                 {err && (
                   <p className="text-xs font-medium text-[#991B1B] dark:text-[#F87171]">{err}</p>
                 )}
@@ -482,7 +505,7 @@ export const LegalPage: React.FC<{
                   disabled={deleting}
                   className="min-h-[48px] rounded-xl bg-[#991B1B] px-5 text-sm font-semibold text-white hover:bg-[#7F1D1D] disabled:opacity-60"
                 >
-                  {deleting ? 'Eliminando datos...' : 'Eliminar cuenta y datos permanentemente'}
+                  {deleting ? 'Enviando solicitud...' : 'Solicitar eliminación permanente'}
                 </button>
               </form>
             )}

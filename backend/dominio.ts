@@ -77,6 +77,8 @@ export async function crearIngesta(usuarioId: string, entrada: { url?: string; t
   const ingestaId = await transaccion(async (cliente) => {
     // Serializa la deduplicación y los cupos de una biblioteca, incluso entre instancias.
     await cliente.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`biblioteca:${usuarioId}`]);
+    const eliminacion = await cliente.query('SELECT 1 FROM biblioteca.eliminaciones_cuenta WHERE usuario_id=$1',[usuarioId]);
+    if (eliminacion.rowCount) throw new HTTPException(403,{message:'La cuenta está en eliminación.'});
     const repetida = await cliente.query('SELECT id FROM biblioteca.ingestas WHERE usuario_id=$1 AND idempotencia=$2', [usuarioId, idempotencia]);
     if (repetida.rows[0]) return repetida.rows[0].id as string;
     const { rows: cuota } = await cliente.query("SELECT count(*)::int AS cantidad FROM biblioteca.ingestas WHERE usuario_id=$1 AND created_at >= date_trunc('day',now())", [usuarioId]);

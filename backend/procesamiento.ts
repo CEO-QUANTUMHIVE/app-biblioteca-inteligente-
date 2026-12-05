@@ -76,7 +76,8 @@ export function crearAlmacenProcesamientoPg(filtro: { usuarioId?: string; ingest
           (i.estado IN ('pendiente','recibido') AND i.proximo_intento_en<=now()) OR
           (i.estado IN ('analizando','descargando','clasificando')
             AND coalesce(i.arrendamiento_vence_en,i.updated_at+interval '15 minutes')<=now())
-        ) AND NOT EXISTS (
+        ) AND NOT EXISTS (SELECT 1 FROM biblioteca.eliminaciones_cuenta e WHERE e.usuario_id=i.usuario_id)
+        AND NOT EXISTS (
           SELECT 1 FROM biblioteca.ingestas activa
           WHERE activa.usuario_id=i.usuario_id AND activa.id<>i.id
             AND activa.estado IN ('analizando','descargando','clasificando')
