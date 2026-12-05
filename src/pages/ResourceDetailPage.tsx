@@ -285,7 +285,7 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
-            <p className="font-semibold">Fallo recuperable en el análisis</p>
+            <p className="font-semibold">No se pudo completar el análisis</p>
             <p className="mt-0.5">
               {recurso.error_publico ||
                 'Conservamos tu enlace original sin pérdida de datos. Podés reintentar el análisis cuando quieras.'}
@@ -353,8 +353,18 @@ export const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
               </h1>
 
               <p className="mt-3 text-sm leading-relaxed text-[#52565E] dark:text-[#A1A7B3]">
-                {recurso.resumen_completo || recurso.resumen_breve}
+                {recurso.resumen_completo || recurso.resumen_breve || recurso.descripcion_original ||
+                  (isFailedAnalysis ? 'La fuente no proporcionó una descripción.' : '')}
               </p>
+
+              {recurso.titulo_original && (
+                <p className="mt-3 text-xs text-[#52565E] dark:text-[#A1A7B3]">Título original: {recurso.titulo_original}</p>
+              )}
+              {recurso.descripcion_original && (recurso.resumen_completo || recurso.resumen_breve) && (
+                <p className="mt-3 whitespace-pre-wrap text-sm text-[#52565E] dark:text-[#A1A7B3]">
+                  Descripción original: {recurso.descripcion_original}
+                </p>
+              )}
 
               {recurso.colecciones && recurso.colecciones.length > 0 && (
                 <p className="mt-3 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">

@@ -88,7 +88,9 @@ export async function crearIngesta(usuarioId: string, entrada: { url?: string; t
       const datos: Omit<Recurso, 'id' | 'created_at' | 'updated_at'> = {
         user_id: usuarioId, workspace_id: usuarioId, url_original: enlace.urlOriginal, url_normalizada: enlace.urlNormalizada,
         plataforma: enlace.plataforma, external_id: enlace.externalId, content_hash: null, creador: enlace.creadorInferido,
-        thumbnail_url: null, video_url: null, titulo: entrada.title?.slice(0, 140) || 'Reel pendiente de análisis',
+        thumbnail_url: null, video_url: null, titulo: entrada.title?.trim().slice(0, 140) || entrada.text?.trim().split('\n')[0].slice(0, 140) || 'Reel pendiente de análisis',
+        titulo_original: entrada.title?.trim().slice(0, 300) || '',
+        descripcion_original: entrada.text?.trim().slice(0, 10000) || '',
         resumen_breve: '', resumen_completo: '', idea_principal: '', puntos_importantes: [], tema: '', subtema: '', etiquetas: [],
         herramientas_mencionadas: [], personas_mencionadas: [], aplicaciones_practicas: [], idioma: '', transcripcion: '', nivel_relevancia: 0,
         fecha_contenido: null, es_favorito: false, archivado: false, estado_analisis: 'recibido', error_publico: null, es_demo: false, ultimo_acceso_at: ahora,

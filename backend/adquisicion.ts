@@ -107,10 +107,10 @@ function leerObjetoJson(texto: string, inicio: number): string | null {
 }
 
 /** Analiza JSON, incluidas sus cadenas anidadas, sin ejecutar JavaScript de la página. */
-export function extraerVideoPublicoInstagram(pagina: string, externalId: string): string | null {
+export function extraerPublicacionInstagram(pagina: string, externalId: string): { video: string | null; titulo_original?: string; descripcion_original?: string } | null {
   if (Buffer.byteLength(pagina) > LIMITE_PAGINA) throw new ErrorAdquisicion('PAGINA_DEMASIADO_GRANDE', 'La respuesta de Instagram supera el límite permitido.');
   let recorridos = 0;
-  function recorrer(valor: unknown, profundidad: number): string | null {
+  function recorrer(valor: unknown, profundidad: number): Record<string, unknown> | null {
     if (profundidad > 24 || ++recorridos > 40_000) return null;
     if (typeof valor === 'string') {
       const cadena = valor.trim();
@@ -121,9 +121,8 @@ export function extraerVideoPublicoInstagram(pagina: string, externalId: string)
     }
     if (!valor || typeof valor !== 'object') return null;
     const objeto = valor as Record<string, unknown>;
-    if ((objeto.shortcode === externalId || objeto.code === externalId) &&
-        typeof objeto.video_url === 'string' && objeto.is_video !== false) {
-      return objeto.video_url;
+    if ((objeto.shortcode === externalId || objeto.code === externalId) && objeto.is_video !== false) {
+      return objeto;
     }
     for (const hijo of Object.values(objeto)) {
       const encontrado = recorrer(hijo, profundidad + 1);
@@ -147,12 +146,26 @@ export function extraerVideoPublicoInstagram(pagina: string, externalId: string)
     }
     for (const candidato of candidatos) {
       try {
-        const video = recorrer(JSON.parse(candidato), 0);
-        if (video) return video;
+        const publicacion = recorrer(JSON.parse(candidato), 0);
+        if (publicacion) {
+          const caption = publicacion.caption;
+          const edges = (publicacion.edge_media_to_caption as {edges?: Array<{node?: {text?: unknown}}>})?.edges;
+          const descripcion = typeof caption === 'string' ? caption
+            : caption && typeof caption === 'object' ? (caption as {text?: unknown}).text : edges?.[0]?.node?.text;
+          const limpiar = (valor: unknown, limite: number) => typeof valor === 'string' ? valor.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, limite) : '';
+          const titulo = limpiar(publicacion.title, 300);
+          const texto = limpiar(descripcion, 10000);
+          return {video: typeof publicacion.video_url === 'string' ? publicacion.video_url : null,
+            ...(titulo ? {titulo_original: titulo} : {}), ...(texto ? {descripcion_original: texto} : {})};
+        }
       } catch { /* Un script que no es JSON no se ejecuta ni invalida los demás. */ }
     }
   }
   return null;
+}
+
+export function extraerVideoPublicoInstagram(pagina: string, externalId: string): string | null {
+  return extraerPublicacionInstagram(pagina, externalId)?.video || null;
 }
 
 async function descargarLimitado(
@@ -240,14 +253,19 @@ export function validarArchivoMP4(bytes: Uint8Array, tipo: string): void {
   }
 }
 
-export async function adquirirVideoInstagram(url: string, opciones: { signal?: AbortSignal } = {}) {
+export async function adquirirVideoInstagram(url: string, opciones: { signal?: AbortSignal; alObtenerMetadatos?: (datos: {titulo_original?: string; descripcion_original?: string}) => Promise<void> } = {}) {
   const reel = normalizarReelInstagram(url);
   const plazo = AbortSignal.timeout(PLAZO_TOTAL_MS);
   const signal = opciones.signal ? AbortSignal.any([opciones.signal, plazo]) : plazo;
   // La página de inserción pública expone el mismo video sin copiar sesiones personales.
   const pagina = await descargarLimitado(`${reel.url}embed/`, 'pagina', LIMITE_PAGINA, signal);
   if (pagina.tipo !== 'text/html') throw new ErrorAdquisicion('PAGINA_NO_VALIDA', 'Instagram no devolvió la página pública del reel.');
-  const direccionVideo = extraerVideoPublicoInstagram(pagina.bytes.toString('utf8'), reel.externalId);
+  const publicacion = extraerPublicacionInstagram(pagina.bytes.toString('utf8'), reel.externalId);
+  if (publicacion) {
+    const {video: _video, ...metadatos} = publicacion;
+    await opciones.alObtenerMetadatos?.(metadatos);
+  }
+  const direccionVideo = publicacion?.video;
   if (!direccionVideo) throw new ErrorAdquisicion('INSTAGRAM_REQUIERE_ACCESO', 'Instagram no expuso el video en su página pública; el enlace queda pendiente y se puede reintentar.');
   const video = await descargarLimitado(direccionVideo, 'video', LIMITE_VIDEO, signal);
   validarArchivoMP4(video.bytes, video.tipo);

@@ -4,6 +4,10 @@ La versión activa no depende de Stripe ni de tablas de suscripción. Las rutas 
 
 La validación del MP4 ocurre antes de reservar IA. Almacenamiento admite 25 MiB; Omni inline admite menos de 10 millones de bytes Base64 (exportación recomendada: hasta 7 MB), y la duración máxima es 180 segundos. Los videos incompatibles conservan su enlace y archivo; todavía falta compresión para analizar los grandes.
 
+## Fichas de análisis fallido
+
+El enlace original permanece accesible aunque falle el análisis. El título y texto recibidos al compartir se conservan como metadatos originales; al obtener la página pública de Instagram, se persisten los metadatos del shortcode correspondiente antes de descargar el MP4. Un error posterior de descarga, tamaño o IA no los elimina. La descripción se muestra separada del motivo de error en la tarjeta y en la ficha. Si la fuente no entrega metadatos, se indica su ausencia; los recursos antiguos que ya fallaron no adquieren esa información retroactivamente.
+
 ## Corrección del 4 de diciembre
 
 Tras retirar el filtro por usuario, la consulta agregada conservaba un parámetro enviado a PostgreSQL aunque ya no tenía `$1`. Esto impedía reservar IA y se registraba como `PROCESAMIENTO_NO_COMPLETADO`. Se retiró el parámetro sobrante. El chat y la ruta manual ya no consultan la capa Stripe pendiente.

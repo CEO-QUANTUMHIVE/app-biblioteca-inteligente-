@@ -40,8 +40,8 @@
     "semantic_hash": ""
   },
   "backend/dominio.ts": {
-    "mtime": 1796411715.8213172,
-    "ast_hash": "0459cb24963ce193d4eb8fa7de22ae09",
+    "mtime": 1796431290.145754,
+    "ast_hash": "7b3d04707b63fe6c63b73889f6ce5170",
     "semantic_hash": ""
   },
   "backend/servicios.test.ts": {
@@ -215,8 +215,8 @@
     "semantic_hash": ""
   },
   "src/components/ResourceCard.tsx": {
-    "mtime": 1796193022.2129824,
-    "ast_hash": "5155c5e1511f54234eb8f5f9bb20c471",
+    "mtime": 1796431219.653225,
+    "ast_hash": "cabe9a14c83b15e5a1568ee55515c106",
     "semantic_hash": ""
   },
   "src/components/ResourceMedia.tsx": {
@@ -285,8 +285,8 @@
     "semantic_hash": ""
   },
   "src/pages/ResourceDetailPage.tsx": {
-    "mtime": 1796193022.231974,
-    "ast_hash": "fd69bfddc4dd1d955870b205244342ee",
+    "mtime": 1796431220.9795034,
+    "ast_hash": "8ad74709d77518e0ba7ff6ddcf3c15f6",
     "semantic_hash": ""
   },
   "src/pages/SearchPage.tsx": {
@@ -365,8 +365,8 @@
     "semantic_hash": ""
   },
   "src/shared/types.ts": {
-    "mtime": 1796193022.2449696,
-    "ast_hash": "4b85f28c5ed65f2a6bb0b1b4a5504a2b",
+    "mtime": 1796431263.4670985,
+    "ast_hash": "6a8e4353dff807cc94b7128b02e5042c",
     "semantic_hash": ""
   },
   "src/sw.ts": {
@@ -535,13 +535,13 @@
     "semantic_hash": ""
   },
   "backend/adquisicion.test.ts": {
-    "mtime": 1796357579.5540764,
-    "ast_hash": "7a04f01f4d02577ebae79e9cae4cd62f",
+    "mtime": 1796431266.30162,
+    "ast_hash": "ad2ccdb214299a0e1421538d884de739",
     "semantic_hash": ""
   },
   "backend/adquisicion.ts": {
-    "mtime": 1796357577.5693877,
-    "ast_hash": "ef4a9bb1242a013cfe53c8c8cae16986",
+    "mtime": 1796431228.0898144,
+    "ast_hash": "56d27ed7419b6fdb4f6bc7db6bbdf957",
     "semantic_hash": ""
   },
   "backend/almacenamiento-ingesta.ts": {
@@ -555,13 +555,13 @@
     "semantic_hash": ""
   },
   "backend/procesamiento.test.ts": {
-    "mtime": 1796410202.460732,
-    "ast_hash": "239869733f5e35e22604f36096667fba",
+    "mtime": 1796431264.775541,
+    "ast_hash": "94876f5e6d11a4f60f0630b95429779d",
     "semantic_hash": ""
   },
   "backend/procesamiento.ts": {
-    "mtime": 1796411599.805663,
-    "ast_hash": "b9e7149624cef2d46e468201973e8aca",
+    "mtime": 1796431288.1961708,
+    "ast_hash": "ddeb16e0e1f2d4f1a950ccfdeb32181a",
     "semantic_hash": ""
   },
   "backend/rate-limit.ts": {
@@ -670,13 +670,18 @@
     "semantic_hash": ""
   },
   "docs/FLUJO-GRATUITO.md": {
-    "mtime": 1796414879.3244119,
-    "ast_hash": "861a693c08e05efb082963e0cff64506",
+    "mtime": 1796431276.74224,
+    "ast_hash": "4667e72aba88cc4efd3b001e1953283a",
     "semantic_hash": ""
   },
   "docs/PLAY-STORE.md": {
     "mtime": 1796412772.5041468,
     "ast_hash": "c71bd0d75939a6ec349cb7f055d3bfe8",
+    "semantic_hash": ""
+  },
+  "src/components/recurso-fallido.test.ts": {
+    "mtime": 1796431222.28769,
+    "ast_hash": "21f4455e5cccd2f1c736cd9621918929",
     "semantic_hash": ""
   }
 }

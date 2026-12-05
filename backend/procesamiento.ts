@@ -26,6 +26,7 @@ export interface AlmacenProcesamiento {
   reclamar(): Promise<TrabajoProcesamiento | null>;
   vigente(trabajo: TrabajoProcesamiento): Promise<boolean>;
   conservarVideo(trabajo: TrabajoProcesamiento, clave: string): Promise<boolean>;
+  conservarMetadatos(trabajo: TrabajoProcesamiento, datos: MetadatosOriginales): Promise<boolean>;
   registrarFallo(trabajo: TrabajoProcesamiento, fallo: FalloProcesamiento): Promise<boolean>;
 }
 
@@ -35,9 +36,11 @@ export interface VideoAdquirido {
   tamano: number;
 }
 
+export interface MetadatosOriginales { titulo_original?: string; descripcion_original?: string }
+
 export interface DependenciasProcesamiento {
   almacen: AlmacenProcesamiento;
-  adquirirVideo(url: string, opciones: { signal: AbortSignal }): Promise<VideoAdquirido>;
+  adquirirVideo(url: string, opciones: { signal: AbortSignal; alObtenerMetadatos?: (datos: MetadatosOriginales) => Promise<void> }): Promise<VideoAdquirido>;
   almacenarVideo(usuarioId: string, video: VideoAdquirido, opciones: { signal: AbortSignal }): Promise<{ clave: string }>;
   prepararVideo(usuarioId: string, clave: string): Promise<unknown>;
   analizarVideo(usuarioId: string, clave: string): Promise<ClasificacionIA>;
@@ -118,6 +121,23 @@ export function crearAlmacenProcesamientoPg(filtro: { usuarioId?: string; ingest
           AND arrendamiento_vence_en>now() RETURNING id`, [trabajo.usuarioId, trabajo.id, trabajo.arrendamientoId, clave]);
       return resultado.rows.length > 0;
     },
+    conservarMetadatos: (trabajo, datos) => transaccion(async (cliente) => {
+      const vigente = await cliente.query(`SELECT recurso_id FROM biblioteca.ingestas
+        WHERE usuario_id=$1 AND id=$2 AND estado='analizando' AND arrendamiento_id=$3
+        AND arrendamiento_vence_en>now() FOR UPDATE`, [trabajo.usuarioId, trabajo.id, trabajo.arrendamientoId]);
+      if (!vigente.rows[0]) return false;
+      const metadatos = Object.fromEntries(Object.entries(datos).filter(([campo, valor]) =>
+        ['titulo_original','descripcion_original'].includes(campo) && typeof valor === 'string' && valor.trim())
+        .map(([campo, valor]) => [campo, valor!.slice(0, campo === 'titulo_original' ? 300 : 10000)]));
+      await cliente.query(`UPDATE biblioteca.recursos SET datos=datos || $3::jsonb ||
+        CASE WHEN datos->>'titulo'='Reel pendiente de análisis'
+          AND coalesce($3::jsonb->>'titulo_original',$3::jsonb->>'descripcion_original','')<>''
+          THEN jsonb_build_object('titulo',left(coalesce($3::jsonb->>'titulo_original',split_part($3::jsonb->>'descripcion_original',E'\n',1)),140))
+          ELSE '{}'::jsonb END,updated_at=now()
+        WHERE usuario_id=$1 AND id=$2 AND datos->>'estado_analisis'<>'guardado'`,
+      [trabajo.usuarioId, vigente.rows[0].recurso_id, metadatos]);
+      return true;
+    }),
     registrarFallo: (trabajo, fallo) => transaccion(async (cliente) => {
       const reintentar = fallo.proximoIntento !== null;
       const resultado = await cliente.query(`UPDATE biblioteca.ingestas SET estado=$4,error_publico=$5,
@@ -197,7 +217,11 @@ export async function ejecutarLoteIngestas(
       let clave = trabajo.claveVideo;
       if (clave) validarClaveVideo(trabajo.usuarioId, clave);
       else {
-        const video = await dependencias.adquirirVideo(trabajo.url, { signal });
+        const video = await dependencias.adquirirVideo(trabajo.url, { signal,
+          alObtenerMetadatos: async (datos) => {
+            if (!await dependencias.almacen.conservarMetadatos(trabajo, datos)) throw new Error('Arrendamiento perdido al conservar metadatos.');
+          },
+        });
         if (!await dependencias.almacen.vigente(trabajo)) { resultado.arrendamientosPerdidos++; continue; }
         const guardado = await dependencias.almacenarVideo(trabajo.usuarioId, video, { signal });
         clave = validarClaveVideo(trabajo.usuarioId, guardado.clave);

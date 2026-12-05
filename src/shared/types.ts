@@ -64,6 +64,8 @@ export interface Recurso {
   thumbnail_url: string | null;
   video_url: string | null;
   titulo: string;
+  titulo_original?: string;
+  descripcion_original?: string;
   resumen_breve: string;
   resumen_completo: string;
   idea_principal: string;

@@ -4,6 +4,7 @@ import {
   ErrorAdquisicion,
   esDireccionPublica,
   extraerVideoPublicoInstagram,
+  extraerPublicacionInstagram,
   normalizarReelInstagram,
   validarArchivoMP4,
   validarDestinoAdquisicion,
@@ -81,6 +82,13 @@ test('adquisición acepta JSON público y scripts adicionales sin ejecutar JavaS
   comprobar.equal((globalThis as Record<string, unknown>).efectoNoPermitido, undefined);
   comprobar.equal(extraerVideoPublicoInstagram(paginaDeInsercion({ shortcode: codigo, display_url: direccionVideo }), codigo), null);
   comprobar.equal(extraerVideoPublicoInstagram('<html>Iniciá sesión</html>', codigo), null);
+});
+
+test('metadatos originales se extraen del shortcode correcto aun sin video y sin inventar título', () => {
+  const pagina = paginaDeInsercion({shortcode:codigo, title:'Título real', edge_media_to_caption:{edges:[{node:{text:'Descripción original'}}]}});
+  comprobar.deepEqual(extraerPublicacionInstagram(pagina,codigo),{video:null,titulo_original:'Título real',descripcion_original:'Descripción original'});
+  comprobar.equal(extraerPublicacionInstagram(pagina,'OtroCodigo'),null);
+  comprobar.deepEqual(extraerPublicacionInstagram(paginaDeInsercion({shortcode:codigo,caption:{text:'Sólo descripción'}}),codigo),{video:null,descripcion_original:'Sólo descripción'});
 });
 
 test('adquisición limita documentos y profundidad del JSON remoto', () => {

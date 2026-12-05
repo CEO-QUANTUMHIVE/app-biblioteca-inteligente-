@@ -26,6 +26,7 @@ type Registro = TrabajoProcesamiento & {
 /** Modelo de contrato persistente entre ticks; NO prueba la concurrencia de PostgreSQL. */
 class AlmacenDeContrato implements AlmacenProcesamiento {
   registros: Registro[] = [];
+  metadatos = new Map<string, unknown>();
   private secuencia = 0;
   constructor(readonly reloj: { valor: number }) {}
   agregar(id = 'ingesta-a', usuarioId = 'usuario-a') {
@@ -52,6 +53,11 @@ class AlmacenDeContrato implements AlmacenProcesamiento {
       fila.estado === 'analizando' && fila.arrendamientoId === trabajo.arrendamientoId && fila.vence > this.reloj.valor);
   }
   async vigente(trabajo: TrabajoProcesamiento) { return !!this.buscar(trabajo); }
+  async conservarMetadatos(trabajo: TrabajoProcesamiento, datos: {titulo_original?: string; descripcion_original?: string}) {
+    if (!this.buscar(trabajo)) return false;
+    this.metadatos.set(trabajo.id, datos);
+    return true;
+  }
   async conservarVideo(trabajo: TrabajoProcesamiento, clave: string) {
     const fila = this.buscar(trabajo);
     if (!fila) return false;
@@ -107,6 +113,21 @@ test('un tick procesa sin navegador: adquisición, cache durable, cupo y guardad
   assert.deepEqual(resultado, { reclamadas: 1, guardadas: 1, reprogramadas: 0, fallidas: 0, arrendamientosPerdidos: 0 });
   assert.deepEqual(llamadas, { adquisicion: 1, almacenamiento: 1, analisis: 1, cupo: 1, guardado: 1 });
   assert.equal(fila.estado, 'guardado');
+});
+
+test('el título, descripción y enlace originales sobreviven a un fallo de descarga sin consumir IA', async () => {
+  const {almacen, dependencias, llamadas} = escenario();
+  const fila = almacen.agregar();
+  const metadatos = {titulo_original:'Título de la fuente', descripcion_original:'Descripción de la fuente'};
+  dependencias.adquirirVideo = async (_url, opciones) => {
+    await opciones.alObtenerMetadatos?.(metadatos);
+    throw {codigo:'ARCHIVO_DEMASIADO_GRANDE', estado:422};
+  };
+  assert.equal((await ejecutarLoteIngestas(dependencias)).fallidas, 1);
+  assert.deepEqual(almacen.metadatos.get(fila.id), metadatos);
+  assert.equal(fila.url,'https://www.instagram.com/reel/prueba/');
+  assert.equal(llamadas.cupo,0);
+  assert.equal(llamadas.analisis,0);
 });
 
 test('dos ticks solapados no procesan dos veces una misma reclamación', async () => {

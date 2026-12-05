@@ -129,8 +129,13 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
 
           {/* 1-line summary */}
           <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[#52565E] dark:text-[#A1A7B3]">
-            {isFailed && recurso.error_publico ? recurso.error_publico : recurso.resumen_breve}
+            {recurso.resumen_breve || recurso.descripcion_original || (isFailed ? 'La fuente no proporcionó una descripción.' : '')}
           </p>
+          {isFailed && recurso.error_publico && (
+            <p role="status" className="mt-2 text-xs text-[#991B1B] dark:text-[#F87171]">
+              {recurso.error_publico}
+            </p>
+          )}
 
           {/* Conceptual match reason when shown in search */}
           {matchReason && (
