@@ -11,7 +11,8 @@ import {procesarEliminacionesPendientes} from './eliminacion-cuenta';
 export async function procesarEnCola(filtro: {usuarioId?:string;ingestaId?:string} = {}) {
   if (!filtro.ingestaId) await procesarEliminacionesPendientes();
   if (process.env.PROCESAMIENTO_AUTOMATICO !== 'true') return {estado:'deshabilitado'};
-  exigirCuotaGratuitaAlibaba(process.env.IA_MODELO_VIDEO || '');
+  // Sólo Alibaba tiene esta guardia; exigirla siempre bloqueaba a cualquier otro proveedor.
+  if (process.env.IA_PROVEEDOR === 'alibaba') exigirCuotaGratuitaAlibaba(process.env.IA_MODELO_VIDEO || '');
   const resultado = await ejecutarLoteIngestas({
     almacen: crearAlmacenProcesamientoPg(filtro), adquirirVideo: adquirirVideoInstagram,
     almacenarVideo: almacenarVideoAdquirido, prepararVideo: prepararVideoParaAnalisis, analizarVideo: analizarVideoAlmacenado,

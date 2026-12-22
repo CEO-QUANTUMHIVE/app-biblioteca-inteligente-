@@ -8,6 +8,8 @@ import { crearSubidaVideo, firmarLecturaVideo, comprobarVideo, prepararVideoPara
 import { obtenerConsultaIngestas } from './tiempo-real';
 import { conCupoIA } from './cupos';
 import { ErrorAlibaba } from './alibaba';
+import { ErrorAzure } from './azure';
+import { ErrorCuadrosVideo } from './cuadros-video';
 import { reenviarAuth } from './proxy-auth';
 import { parseTriggerDelivery } from '@neon/functions/triggers';
 import { despertarProcesador, procesarEnCola } from './ejecutor';
@@ -111,7 +113,7 @@ aplicacion.post('/api/ingestas/:id/video', rateLimitAnalisis, async (contexto) =
     const analisis = await conCupoIA(usuarioId, () => analizarVideoAlmacenado(usuarioId, clave));
     return contexto.json(await guardarAnalisisIngesta(usuarioId, ingestaId, analisis, clave, ingesta.arrendamiento_id));
   } catch (error) {
-    const mensaje = error instanceof ErrorServicio ? error.message : 'El análisis no se pudo completar. Podés reintentarlo.';
+    const mensaje = error instanceof ErrorServicio || error instanceof ErrorAzure || error instanceof ErrorCuadrosVideo ? error.message : 'El análisis no se pudo completar. Podés reintentarlo.';
     await fallarIngesta(usuarioId, ingesta.id, mensaje, ingesta.arrendamiento_id);
     throw error;
   }
@@ -123,7 +125,7 @@ aplicacion.route('/', crearRutasDominio({
 }));
 aplicacion.notFound((contexto) => contexto.json({ error: 'No se encontró esa operación.' }, 404));
 aplicacion.onError((error, contexto) => {
-  if (error instanceof ErrorServicio || error instanceof ErrorAlibaba) {
+  if (error instanceof ErrorServicio || error instanceof ErrorAlibaba || error instanceof ErrorAzure || error instanceof ErrorCuadrosVideo) {
     if (error.reintentarEnSegundos) contexto.header('Retry-After', String(error.reintentarEnSegundos));
     return contexto.json({ error: error.message, code: error.codigo }, error.estado as 400);
   }

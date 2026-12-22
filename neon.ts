@@ -1,6 +1,10 @@
 import { defineConfig } from "@neon/config/v1";
 
 const proveedor = process.env.IA_PROVEEDOR_REMOTO || process.env.IA_PROVEEDOR || "neon";
+// Mismo patrón que ALIBABA_API_KEY: requerida sólo con el proveedor azure, omitida si falta en otro caso.
+const variableAzure = (nombre: string, requerida = false) => proveedor === "azure" && requerida
+  ? { value: process.env[nombre], required: true as const }
+  : { value: process.env[nombre], required: false as const, onUndefined: "skip" as const };
 
 export default defineConfig({
   // Declare your Neon services here
@@ -35,6 +39,22 @@ export default defineConfig({
         ALIBABA_SOLO_CUOTA_GRATUITA_CONFIRMADO: { value: process.env.ALIBABA_SOLO_CUOTA_GRATUITA_CONFIRMADO || "false", required: true },
         ALIBABA_MODELOS_CUOTA_GRATUITA: { value: process.env.ALIBABA_MODELOS_CUOTA_GRATUITA, required: false, onUndefined: "skip" },
         ALIBABA_CUOTA_VENCE_EN: { value: process.env.ALIBABA_CUOTA_VENCE_EN, required: proveedor === "alibaba" },
+        // Azure OpenAI: claves sólo del servidor. Requeridas únicamente si el proveedor es azure.
+        AZURE_OPENAI_ENDPOINT: variableAzure("AZURE_OPENAI_ENDPOINT", true),
+        AZURE_OPENAI_API_KEY: variableAzure("AZURE_OPENAI_API_KEY", true),
+        AZURE_OPENAI_API_VERSION: variableAzure("AZURE_OPENAI_API_VERSION", true),
+        AZURE_OPENAI_API_VERSION_AUDIO: variableAzure("AZURE_OPENAI_API_VERSION_AUDIO"),
+        AZURE_OPENAI_DESPLIEGUE_VIDEO: variableAzure("AZURE_OPENAI_DESPLIEGUE_VIDEO", true),
+        AZURE_OPENAI_DESPLIEGUE_CHAT: variableAzure("AZURE_OPENAI_DESPLIEGUE_CHAT"),
+        AZURE_OPENAI_DESPLIEGUE_AUDIO: variableAzure("AZURE_OPENAI_DESPLIEGUE_AUDIO"),
+        AZURE_OPENAI_PARAMETRO_TOKENS: variableAzure("AZURE_OPENAI_PARAMETRO_TOKENS"),
+        AZURE_OPENAI_TOKENS_MAXIMOS: variableAzure("AZURE_OPENAI_TOKENS_MAXIMOS"),
+        AZURE_OPENAI_ESFUERZO_RAZONAMIENTO: variableAzure("AZURE_OPENAI_ESFUERZO_RAZONAMIENTO"),
+        AZURE_OPENAI_CONSUMO_AUTORIZADO: { value: process.env.AZURE_OPENAI_CONSUMO_AUTORIZADO || "false", required: true },
+        AZURE_VIDEO_CUADROS: variableAzure("AZURE_VIDEO_CUADROS"),
+        AZURE_VIDEO_DETALLE: variableAzure("AZURE_VIDEO_DETALLE"),
+        // Neon Functions no trae FFmpeg (ver docs/VIDEO-GRANDE.md): sin cuadros, sólo audio y únicamente si se autoriza.
+        AZURE_VIDEO_PERMITIR_SOLO_AUDIO: { value: process.env.AZURE_VIDEO_PERMITIR_SOLO_AUDIO || "false", required: true },
         PROCESAMIENTO_AUTOMATICO: { value: process.env.PROCESAMIENTO_AUTOMATICO || "false", required: true },
       },
     },

@@ -78,6 +78,7 @@ pruebas y actualización del grafo local. `npm run grafo:actualizar` actualiza
 únicamente el mapa AST de código sin invocar modelos; no publica memoria
 ni sustituye el registro central de QuantumCore.
 Servicios y selección de modelos: [IA y almacenamiento](docs/SERVICIOS-IA.md).
+Azure OpenAI (cuadros + transcripción) y diagnóstico del 22/12: [Azure](docs/AZURE.md).
 Flujo gratuito actual y evidencia: [flujo gratuito](docs/FLUJO-GRATUITO.md).
 Las migraciones son aditivas y llevan un procedimiento de retroceso que
 conserva los datos. Los registros creados por las pruebas no se eliminan.
