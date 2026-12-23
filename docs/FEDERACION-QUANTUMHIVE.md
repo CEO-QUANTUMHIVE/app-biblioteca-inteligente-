@@ -5,6 +5,41 @@ Estado revisado el 3 de diciembre de 2026. La integración propuesta conserva
 de ese departamento, con repositorio y grafo propios. No se crea otro CEO ni
 se reemplaza el repositorio anterior.
 
+## Actualización del 23 de diciembre de 2026
+
+Lo que se agregó, todavía sin aplicar en ninguna base:
+
+- **QuantumCore**, rama `quantumcore/vincular-app-neon-al-departamento-biblio`:
+  migración `20261223010000_repositorios_por_componente` con su retroceso.
+  Agrega `vincular_repositorio_a_departamento`, que suma la app como
+  componente `app-pwa` del departamento existente sin tocar su CEO, su
+  nombre ni la conexión del repositorio anterior, y rechaza un repositorio
+  de otro departamento. `contexto_de_departamento` agrega la lista
+  `repositorios`. Herramienta: `herramientas/vincular_repositorio.py`.
+  `equipar_departamento.py` elige el repositorio por `--repositorio` o por
+  el remoto de git y corta si no está vinculado, y el grafo semántico ya
+  excluye `.data` y `.cloudflare`.
+- **Esta app**, rama `quantumcore/federar-con-quantumcore`:
+  `.quantumhive/componente.json`, `CLAUDE.md` y
+  `npm run metricas:federacion`, que imprime conteos de ingestas por estado
+  y el total de recursos para que el CEO los publique como hito. Sólo lee.
+
+Pasos que faltan, en orden, y que requieren autorización de Sergio:
+
+1. Aplicar la migración en Supabase (`python herramientas/aplicar_migracion.py
+   20261223010000_repositorios_por_componente`).
+2. Vincular:
+   `python herramientas/vincular_repositorio.py biblioteca-inteligente app-pwa CEO-QUANTUMHIVE/app-biblioteca-inteligente-`.
+   La GitHub App tiene que tener acceso a este repositorio; si lo tiene,
+   cada push queda reflejado en la memoria del departamento.
+3. Generar `MEMORIA.md` desde esta carpeta:
+   `python "$RutaQuantumCore\herramientas\equipar_departamento.py" biblioteca-inteligente . --solo-memoria`.
+4. Publicar el primer hito con un trabajo real del CEO.
+
+Límite conocido: los trabajos que delega Dominus siguen yendo al
+repositorio conectado más antiguo (el anterior). Elegir el componente al
+delegar requiere otra migración en QuantumCore.
+
 ## Qué existe y qué falta
 
 | Pieza | Evidencia actual |

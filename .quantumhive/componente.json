@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "departamento": "biblioteca-inteligente",
+  "componente": "app-pwa",
+  "repositorio": "CEO-QUANTUMHIVE/app-biblioteca-inteligente-",
+  "prefijo_rama": "quantumcore/",
+  "repositorio_principal_del_departamento": "CEO-QUANTUMHIVE/BIBLIOTECA-INTELIGENTE",
+  "base_propia": "Neon PostgreSQL, esquema biblioteca",
+  "proveedor_ia": "FreeLLMAPI (decisión de Sergio, 23/12/2026)",
+  "comparte_con_quantumcore": [
+    "hitos verificados con su commit",
+    "despliegues comprobados",
+    "incidentes y bloqueos",
+    "decisiones que afectan a otros departamentos",
+    "métricas agregadas (npm run metricas:federacion)"
+  ],
+  "nunca_sale": [
+    "reels, archivos y transcripciones",
+    "enlaces privados",
+    "conversaciones y preferencias",
+    "identidades y catálogos de usuarios",
+    "credenciales"
+  ],
+  "quien_publica": "el CEO del departamento, al cerrar un trabajo con promover_resumen_de_trabajo; la app no escribe en QuantumCore",
+  "memoria_proyectada": "MEMORIA.md, generada por QuantumCore con equipar_departamento.py --solo-memoria --repositorio CEO-QUANTUMHIVE/app-biblioteca-inteligente-"
+}

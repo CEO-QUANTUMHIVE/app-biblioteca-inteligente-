@@ -19,7 +19,8 @@
     "test": "node scripts/ejecutar-pruebas.mjs",
     "db:migrar": "tsx migraciones/aplicar.ts",
     "entorno": "tsx scripts/preparar-entorno.ts",
-    "test:servicios": "tsx scripts/probar-servicios.ts"
+    "test:servicios": "tsx scripts/probar-servicios.ts",
+    "metricas:federacion": "tsx scripts/metricas-federacion.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1183.0",
