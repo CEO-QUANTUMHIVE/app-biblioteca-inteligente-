@@ -13,6 +13,7 @@ import type {
 } from '../shared/types';
 import { scoreConceptualSearch, stripAccents } from '../shared/taxonomy';
 import { parseSharePayload } from '../shared/shareParser';
+import { construirMapa, type MapaBiblioteca } from '../shared/mapa';
 
 const DEMO_USER: UserProfile = {
   id: 'demo-user-1',
@@ -489,6 +490,13 @@ export const demoStore = {
       colecciones: [...state.colecciones],
       total: active.length,
     };
+  },
+
+  getMapa(): MapaBiblioteca {
+    return construirMapa(state.recursos.filter((r) => !r.archivado && r.estado_analisis === 'guardado').map((r) => ({
+      id: r.id, titulo: r.titulo, idea: r.idea_principal || r.resumen_breve, tema: r.tema, subtema: r.subtema,
+      herramientas: r.herramientas_mencionadas, etiquetas: r.etiquetas, fecha: r.created_at,
+    })), null);
   },
 
   getRecurso(id: string): { recurso: Recurso; relacionados: Recurso[]; ingesta_id: string | null } {

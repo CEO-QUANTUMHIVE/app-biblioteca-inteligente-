@@ -16,6 +16,7 @@ import { OnboardingPage } from './pages/OnboardingPage';
 import { ReceivePage } from './pages/ReceivePage';
 import { LibraryPage } from './pages/LibraryPage';
 import { AssistantPage } from './pages/AssistantPage';
+import { MapasPage } from './pages/MapasPage';
 import { SearchPage } from './pages/SearchPage';
 import { ResourceDetailPage } from './pages/ResourceDetailPage';
 import { LegalPage, ProfilePage } from './pages/ProfileAndLegalPages';
@@ -213,9 +214,9 @@ function AppShell() {
     );
   }
 
-  // Authenticated Installed / App Shell Routes (3 tabs: Biblioteca | Asistente | Perfil)
+  // Authenticated Installed / App Shell Routes (4 tabs: Biblioteca | Mapas visuales | Asistente | Perfil)
   const activeTab: ActiveTab =
-    pathname === '/asistente' ? 'asistente' : pathname === '/perfil' ? 'perfil' : 'biblioteca';
+    pathname === '/asistente' ? 'asistente' : pathname === '/mapas' ? 'mapas' : pathname === '/perfil' ? 'perfil' : 'biblioteca';
 
   const detailMatch = pathname.match(/^\/recursos\/([^/]+)$/);
 
@@ -229,6 +230,8 @@ function AppShell() {
     >
       {pathname === '/asistente' ? (
         <AssistantPage user={user} onNavigate={navigate} />
+      ) : pathname === '/mapas' ? (
+        <MapasPage onNavigate={navigate} />
       ) : pathname === '/buscar' ? (
         <SearchPage onNavigate={navigate} />
       ) : pathname === '/perfil' ? (

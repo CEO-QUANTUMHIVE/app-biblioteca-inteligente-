@@ -11,6 +11,7 @@ import type {
   SearchResult,
   UserProfile,
 } from '../shared/types';
+import type { MapaBiblioteca } from '../shared/mapa';
 import { demoStore } from './demoStore';
 import { autenticacionNeonConfigurada, crearErrorAutenticacion, obtenerAutenticacionNeon, obtenerTokenNeon } from './neonAuth';
 import { cerrarTiempoReal, suscribirIngestas, type ConsultaIngestas } from './tiempoReal';
@@ -354,6 +355,13 @@ export const apiClient = {
     if (params?.archivados) qs.set('archivados', '1');
     const query = qs.toString();
     return apiFetch(`/api/recursos${query ? `?${query}` : ''}`);
+  },
+
+  async getMapa(): Promise<MapaBiblioteca> {
+    if (activeDemoMode) {
+      return demoStore.getMapa();
+    }
+    return (await apiFetch<{ mapa: MapaBiblioteca }>('/api/mapa')).mapa;
   },
 
   async getRecurso(id: string): Promise<RecursoDetailResponse> {

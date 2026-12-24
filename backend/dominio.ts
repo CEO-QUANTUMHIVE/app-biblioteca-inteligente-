@@ -4,6 +4,7 @@ import { HTTPException } from 'hono/http-exception';
 import { streamSSE } from 'hono/streaming';
 import type { PoolClient } from 'pg';
 import { obtenerBase, transaccion } from './base';
+import { idsRelacionados, leerMapa, perfilParaAsistente } from './mapa';
 import { buildIdempotencyKey, parseSharePayload } from '../src/shared/shareParser';
 import type { Categoria, ClasificacionIA, Ingesta, MensajeAsistente, PreferenciaAsistente, Recurso, ReferenciaBiblioteca, UserProfile } from '../src/shared/types';
 
@@ -11,7 +12,7 @@ export interface UsuarioAutenticado { id: string; email: string; name?: string; 
 export type VariablesDominio = { usuario: UsuarioAutenticado };
 export interface OpcionesDominio {
   alEncolar?: (usuarioId: string, ingestaId: string) => void;
-  responderAsistente?: (entrada: { texto: string; recursos: Recurso[]; historial: Array<{ rol: 'user' | 'assistant'; texto: string }> }, usuarioId: string) => Promise<{ texto: string; referencias: ReferenciaBiblioteca[]; acciones_propuestas: never[] }>;
+  responderAsistente?: (entrada: { texto: string; recursos: Recurso[]; perfil?: string; historial: Array<{ rol: 'user' | 'assistant'; texto: string }> }, usuarioId: string) => Promise<{ texto: string; referencias: ReferenciaBiblioteca[]; acciones_propuestas: never[] }>;
   verificarLimiteAsistente?: (usuarioId: string) => Promise<void>;
 }
 
@@ -210,11 +211,14 @@ export function crearRutasDominio(opciones: OpcionesDominio = {}): Hono<{ Variab
     ]);
     return c.json({ recursos: recursos.rows.map(recursoDeFila), total: conteo.rows[0].total, categorias: categorias.rows, colecciones: colecciones.rows, temas: temas.rows });
   });
+  rutas.get('/api/mapa', async (c) => c.json({ mapa: await leerMapa(c.get('usuario').id) }));
   rutas.get('/api/recursos/:id', async (c) => {
     const usuarioId = c.get('usuario').id;
     const recurso = await recursoPrivado(usuarioId, c.req.param('id'));
     const ingestas = await obtenerBase().query('SELECT id FROM biblioteca.ingestas WHERE usuario_id=$1 AND recurso_id=$2 ORDER BY created_at DESC LIMIT 1', [usuarioId, recurso.id]);
-    return c.json({ recurso, relacionados: [], ingesta_id: ingestas.rows[0]?.id || null });
+    const ids = await idsRelacionados(usuarioId, recurso.id);
+    const relacionados = ids.length ? (await obtenerBase().query(`SELECT ${columnasRecurso} FROM biblioteca.recursos r WHERE r.usuario_id=$1 AND r.id=ANY($2::uuid[]) ORDER BY array_position($2::uuid[],r.id)`, [usuarioId, ids])).rows.map(recursoDeFila) : [];
+    return c.json({ recurso, relacionados, ingesta_id: ingestas.rows[0]?.id || null });
   });
   rutas.patch('/api/recursos/:id', async (c) => {
     const usuarioId = c.get('usuario').id;
@@ -332,7 +336,7 @@ function instalarConversaciones(rutas: Hono<{ Variables: VariablesDominio }>, op
     const recursos = candidatos.rows.map(recursoDeFila);
     if (contexto && !recursos.some((recurso) => recurso.id === contexto.id)) recursos.unshift(contexto);
     const historial = await obtenerBase().query('SELECT rol,datos FROM biblioteca.mensajes WHERE usuario_id=$1 AND conversacion_id=$2 ORDER BY created_at DESC LIMIT 20', [usuarioId, conversacionId]);
-    const respuesta = await opciones.responderAsistente({ texto, recursos, historial: historial.rows.reverse().map((fila) => ({ rol: fila.rol, texto: fila.datos.texto })) }, usuarioId);
+    const respuesta = await opciones.responderAsistente({ texto, recursos, perfil: await perfilParaAsistente(usuarioId), historial: historial.rows.reverse().map((fila) => ({ rol: fila.rol, texto: fila.datos.texto })) }, usuarioId);
     const permitidos = new Map(recursos.map((recurso) => [recurso.id, recurso]));
     const referencias = respuesta.referencias.filter((referencia) => permitidos.has(referencia.recurso_id)).map((referencia) => {
       const recurso = permitidos.get(referencia.recurso_id)!;

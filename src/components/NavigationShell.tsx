@@ -1,8 +1,8 @@
 import React from 'react';
-import { BookMarked, Download, MessageSquareText, User, WifiOff } from 'lucide-react';
+import { BookMarked, Download, MessageSquareText, Network, User, WifiOff } from 'lucide-react';
 import { ThemeToggleButton } from './ThemeToggleButton';
 
-export type ActiveTab = 'biblioteca' | 'asistente' | 'perfil';
+export type ActiveTab = 'biblioteca' | 'mapas' | 'asistente' | 'perfil';
 
 interface NavigationShellProps {
   activeTab: ActiveTab;
@@ -54,6 +54,21 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
               }`}
             >
               Biblioteca
+            </a>
+            <a
+              href="/mapas"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/mapas');
+              }}
+              aria-current={activeTab === 'mapas' ? 'page' : undefined}
+              className={`whitespace-nowrap shrink-0 transition-colors ${
+                activeTab === 'mapas'
+                  ? 'text-[#1D4ED8] dark:text-[#60A5FA] underline underline-offset-8 decoration-2'
+                  : 'text-[#52565E] hover:text-[#1A1B1E] dark:text-[#A1A7B3] dark:hover:text-[#F4F2ED]'
+              }`}
+            >
+              Mapas visuales
             </a>
             <a
               href="/asistente"
@@ -155,12 +170,12 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
         {children}
       </main>
 
-      {/* Mobile Bottom Tab Bar — Strictly 3 items, <= 64px height */}
+      {/* Mobile Bottom Tab Bar — 4 items, <= 64px height */}
       <nav
         aria-label="Menú inferior"
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#1A1B1E]/10 bg-white/95 backdrop-blur-md pb-safe dark:border-white/10 dark:bg-[#1A1C21]/95 md:hidden"
       >
-        <div className="grid h-16 grid-cols-3 items-center">
+        <div className="grid h-16 grid-cols-4 items-center">
           <button
             type="button"
             onClick={() => onNavigate('/')}
@@ -173,6 +188,20 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
           >
             <BookMarked className="h-5 w-5" aria-hidden="true" />
             <span className="text-[11px] font-semibold">Biblioteca</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('/mapas')}
+            aria-current={activeTab === 'mapas' ? 'page' : undefined}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-1 transition-colors ${
+              activeTab === 'mapas'
+                ? 'text-[#1D4ED8] dark:text-[#60A5FA]'
+                : 'text-[#52565E] dark:text-[#A1A7B3]'
+            }`}
+          >
+            <Network className="h-5 w-5" aria-hidden="true" />
+            <span className="text-[11px] font-semibold">Mapas</span>
           </button>
 
           <button

@@ -147,6 +147,9 @@ export async function procesarEliminacionesPendientes() {
       // Retención técnica mínima: borrar una cuenta no libera cupo global ya
       // consumido. El barrido final de 24h elimina también este ledger expirado.
       await cliente.query(`DELETE FROM biblioteca.solicitudes_ia WHERE usuario_id=$1 AND created_at<=now()-interval '24 hours'`,[usuarioId]);
+      // El código puede publicarse antes que la migración 007.
+      const mapas = await cliente.query("SELECT to_regclass('biblioteca.mapas') AS tabla");
+      if (mapas.rows[0]?.tabla) await cliente.query('DELETE FROM biblioteca.mapas WHERE usuario_id=$1',[usuarioId]);
       // uso_diario es una tabla opcional de la capa de pago, aún no habilitada.
       const uso = await cliente.query("SELECT to_regclass('biblioteca.uso_diario') AS tabla");
       if (uso.rows[0]?.tabla) await cliente.query('DELETE FROM biblioteca.uso_diario WHERE usuario_id=$1',[usuarioId]);

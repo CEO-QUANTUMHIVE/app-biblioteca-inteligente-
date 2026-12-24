@@ -69,6 +69,7 @@ previstas; deben interpretarse con estas diferencias de implementación.
 | Método | Ruta | Descripción | Respuesta esperada |
 | --- | --- | --- | --- |
 | `GET` | `/api/recursos` | Lista recursos con filtros `?filtro=todos\|recientes\|temas\|favoritos\|colecciones&tema=...&categoria_id=...&coleccion_id=...&archivados=1`. | `{ recursos: Recurso[], temas: Array<{nombre, cantidad}>, categorias?: Categoria[], colecciones?: Coleccion[], total: number }` |
+| `GET` | `/api/mapa` | Conexiones entre los reels analizados, combinaciones y temas de la biblioteca. | `{ mapa: MapaBiblioteca }` (`src/shared/mapa.ts`) |
 | `GET` | `/api/recursos/:id` | Detalle de un recurso y relacionados. | `{ recurso: Recurso, relacionados: Recurso[], ingesta_id: string \| null }` |
 | `PATCH` | `/api/recursos/:id` | Actualiza título, clasificación, colecciones, favorito o archivado. | `{ recurso: Recurso }` |
 | `POST` | `/api/recursos/:id/reintentar` | Reencola análisis del recurso. | `{ ingesta_id: string }` |
